@@ -603,7 +603,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let allProducts = [];
 
     function isIndianContemporary(w) {
-        return /titan|fastrack/i.test(w.brandName || '');
+        return /titan|fastrack/i.test(`${w.brandName || ''} ${w.slug || ''}`)
+            || /^(tit|fas)-/i.test(w.sku || '');
     }
 
     function isCollectorTier(w) {

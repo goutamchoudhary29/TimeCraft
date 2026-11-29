@@ -114,7 +114,7 @@ public class AuthenticationService {
         String devOtp = (!dispatch.mailDelivered() && properties.mail().logLinks()) ? dispatch.otp() : null;
         String msg = dispatch.mailDelivered()
                 ? "A 6-digit verification OTP has been sent to your email."
-                : "OTP generated (configure SMTP in run-dev.cmd to send real emails).";
+                : "Verification OTP generated. Configure BREVO_API_KEY to enable outbound email delivery.";
         return new RegisterOtpResponse(email, true, dispatch.mailDelivered(), devOtp, msg);
     }
 
@@ -191,7 +191,7 @@ public class AuthenticationService {
         String devOtp = (!dispatch.mailDelivered() && properties.mail().logLinks()) ? dispatch.otp() : null;
         String msg = dispatch.mailDelivered()
                 ? "A fresh 6-digit OTP has been sent to your email."
-                : "Fresh OTP generated (configure SMTP in run-dev.cmd to send real emails).";
+                : "Fresh OTP generated. Configure BREVO_API_KEY to enable outbound email delivery.";
         return new RegisterOtpResponse(normalized, true, dispatch.mailDelivered(), devOtp, msg);
     }
 
@@ -293,7 +293,7 @@ public class AuthenticationService {
                     .connectTimeout(Duration.ofSeconds(8))
                     .build();
             // Support both Google OAuth2 access_token (popup token client) and Google ID token (JWT)
-            boolean isJwt = token.chars().filter(ch -> ch == '.').count() == 2;
+            boolean isJwt = token.startsWith("eyJ") && token.chars().filter(ch -> ch == '.').count() == 2;
             var uri = isJwt
                     ? java.net.URI.create("https://oauth2.googleapis.com/tokeninfo?id_token="
                             + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8))
@@ -321,14 +321,24 @@ public class AuthenticationService {
                         && !configuredClientId.equals(node.path("aud").asText())) {
                     throw BusinessException.unauthorized("GOOGLE_AUDIENCE_MISMATCH", "Google token audience mismatch");
                 }
+            } else if (node.has("email_verified") && !node.path("email_verified").asBoolean(true)) {
+                throw BusinessException.unauthorized("GOOGLE_EMAIL_UNVERIFIED", "Google account email is not verified");
             }
             String email = node.path("email").asText("").trim().toLowerCase();
             if (email.isBlank()) {
                 throw BusinessException.unauthorized("GOOGLE_EMAIL_MISSING", "Google account email not present");
             }
-            String given = node.path("given_name").asText("Collector");
-            String family = node.path("family_name").asText("Client");
-            return new GoogleIdentity(email, given, family);
+            String fullName = node.path("name").asText("").trim();
+            String given = node.path("given_name").asText("").trim();
+            String family = node.path("family_name").asText("").trim();
+            if (given.isBlank() && !fullName.isBlank()) {
+                int sp = fullName.indexOf(' ');
+                given = sp > 0 ? fullName.substring(0, sp).trim() : fullName;
+                if (family.isBlank() && sp > 0) {
+                    family = fullName.substring(sp + 1).trim();
+                }
+            }
+            return new GoogleIdentity(email, given.isBlank() ? "Collector" : given, family.isBlank() ? "Client" : family);
         } catch (BusinessException ex) {
             throw ex;
         } catch (Exception ex) {

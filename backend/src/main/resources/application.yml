@@ -129,6 +129,10 @@ app:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:TimeCraft <no-reply@timecraft.example>}
     log-links: false
+    brevo-api-key: ${BREVO_API_KEY:}
+    brevo-sender-email: ${BREVO_SENDER_EMAIL:}
+    brevo-sender-name: ${BREVO_SENDER_NAME:TimeCraft}
+    brevo-api-url: ${BREVO_API_URL:https://api.brevo.com/v3/smtp/email}
   rate-limit:
     enabled: true
     store: ${RATE_LIMIT_STORE:memory}

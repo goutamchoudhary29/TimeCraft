@@ -5,6 +5,7 @@ import com.timecraft.product.dto.ProductDtos.ProductFilterParams;
 import com.timecraft.product.entity.Product;
 import com.timecraft.product.entity.ProductStatus;
 import com.timecraft.product.entity.ProductVariant;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -25,12 +26,19 @@ public final class ProductSpecifications {
     public static Specification<Product> withFilters(ProductFilterParams f) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            var brandJoin = root.join("brand", JoinType.LEFT);
+            var categoryJoin = root.join("category", JoinType.LEFT);
+
             predicates.add(cb.isFalse(root.get("deleted")));
             predicates.add(cb.equal(root.get("status"), ProductStatus.ACTIVE));
-            predicates.add(cb.isTrue(root.get("brand").get("active")));
-            predicates.add(cb.isFalse(root.get("brand").get("deleted")));
-            predicates.add(cb.isTrue(root.get("category").get("active")));
-            predicates.add(cb.isFalse(root.get("category").get("deleted")));
+            predicates.add(cb.or(
+                    cb.isNull(brandJoin.get("id")),
+                    cb.and(cb.isTrue(brandJoin.get("active")), cb.isFalse(brandJoin.get("deleted")))
+            ));
+            predicates.add(cb.or(
+                    cb.isNull(categoryJoin.get("id")),
+                    cb.and(cb.isTrue(categoryJoin.get("active")), cb.isFalse(categoryJoin.get("deleted")))
+            ));
 
             if (f == null) {
                 return cb.and(predicates.toArray(Predicate[]::new));
@@ -44,18 +52,18 @@ public final class ProductSpecifications {
                         cb.like(cb.lower(root.get("sku")), pattern),
                         cb.like(cb.lower(root.get("shortDescription")), pattern),
                         cb.like(cb.lower(root.get("description")), pattern),
-                        cb.like(cb.lower(root.get("brand").get("name")), pattern)
+                        cb.like(cb.lower(brandJoin.get("name")), pattern)
                 ));
             }
 
             if (notBlank(f.brand())) {
                 String b = f.brand().trim();
                 if (b.chars().allMatch(Character::isDigit)) {
-                    predicates.add(cb.equal(root.get("brand").get("id"), Long.valueOf(b)));
+                    predicates.add(cb.equal(brandJoin.get("id"), Long.valueOf(b)));
                 } else {
                     predicates.add(cb.or(
-                            cb.equal(cb.lower(root.get("brand").get("slug")), b.toLowerCase(Locale.ROOT)),
-                            cb.equal(cb.lower(root.get("brand").get("name")), b.toLowerCase(Locale.ROOT))
+                            cb.equal(cb.lower(brandJoin.get("slug")), b.toLowerCase(Locale.ROOT)),
+                            cb.equal(cb.lower(brandJoin.get("name")), b.toLowerCase(Locale.ROOT))
                     ));
                 }
             }
@@ -63,11 +71,11 @@ public final class ProductSpecifications {
             if (notBlank(f.category())) {
                 String c = f.category().trim();
                 if (c.chars().allMatch(Character::isDigit)) {
-                    predicates.add(cb.equal(root.get("category").get("id"), Long.valueOf(c)));
+                    predicates.add(cb.equal(categoryJoin.get("id"), Long.valueOf(c)));
                 } else {
                     predicates.add(cb.or(
-                            cb.equal(cb.lower(root.get("category").get("slug")), c.toLowerCase(Locale.ROOT)),
-                            cb.equal(cb.lower(root.get("category").get("name")), c.toLowerCase(Locale.ROOT))
+                            cb.equal(cb.lower(categoryJoin.get("slug")), c.toLowerCase(Locale.ROOT)),
+                            cb.equal(cb.lower(categoryJoin.get("name")), c.toLowerCase(Locale.ROOT))
                     ));
                 }
             }

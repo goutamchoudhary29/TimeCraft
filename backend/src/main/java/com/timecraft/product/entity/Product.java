@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,12 +35,12 @@ import java.util.List;
 @Builder
 public class Product extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "brand_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "brand_id")
     private Brand brand;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "category_id")
     private Category category;
 
     @Column(name = "name", nullable = false, length = 160)
@@ -166,5 +167,69 @@ public class Product extends BaseEntity {
                 .map(ProductImage::getUrl)
                 .findFirst()
                 .orElse(images.get(0).getUrl());
+    }
+
+    public Long safeBrandId() {
+        try {
+            return brand != null ? brand.getId() : null;
+        } catch (EntityNotFoundException ex) {
+            return null;
+        }
+    }
+
+    public String safeBrandName() {
+        try {
+            return (brand != null && brand.getName() != null) ? brand.getName() : "TimeCraft";
+        } catch (EntityNotFoundException ex) {
+            return "TimeCraft";
+        }
+    }
+
+    public String safeBrandSlug() {
+        try {
+            return (brand != null && brand.getSlug() != null) ? brand.getSlug() : "timecraft";
+        } catch (EntityNotFoundException ex) {
+            return "timecraft";
+        }
+    }
+
+    public boolean isBrandAvailable() {
+        try {
+            return brand == null || (brand.isActive() && !brand.isDeleted());
+        } catch (EntityNotFoundException ex) {
+            return true;
+        }
+    }
+
+    public Long safeCategoryId() {
+        try {
+            return category != null ? category.getId() : null;
+        } catch (EntityNotFoundException ex) {
+            return null;
+        }
+    }
+
+    public String safeCategoryName() {
+        try {
+            return (category != null && category.getName() != null) ? category.getName() : "Timepieces";
+        } catch (EntityNotFoundException ex) {
+            return "Timepieces";
+        }
+    }
+
+    public String safeCategorySlug() {
+        try {
+            return (category != null && category.getSlug() != null) ? category.getSlug() : "all";
+        } catch (EntityNotFoundException ex) {
+            return "all";
+        }
+    }
+
+    public boolean isCategoryAvailable() {
+        try {
+            return category == null || (category.isActive() && !category.isDeleted());
+        } catch (EntityNotFoundException ex) {
+            return true;
+        }
     }
 }

@@ -50,11 +50,15 @@
         }
 
         try {
-            const [brands, categories, facets] = await Promise.all([
+            const [brandsRes, categoriesRes, facetsRes] = await Promise.allSettled([
                 TC.api('/brands'),
                 TC.api('/categories'),
                 TC.api('/products/facets')
             ]);
+            const brands = brandsRes.status === 'fulfilled' && Array.isArray(brandsRes.value) ? brandsRes.value : [];
+            const categories = categoriesRes.status === 'fulfilled' && Array.isArray(categoriesRes.value) ? categoriesRes.value : [];
+            const facets = facetsRes.status === 'fulfilled' && facetsRes.value ? facetsRes.value : {};
+
             fillSelect('filterBrand', brands.map(b => ({ value: b.slug, label: b.name })), params.get('brand'));
             fillSelect('filterCategory', categories.map(c => ({ value: c.slug, label: c.name })), params.get('category'));
             fillSelect('filterMovement', (facets.movements || []).map(m => ({ value: m, label: m })), params.get('movement'));

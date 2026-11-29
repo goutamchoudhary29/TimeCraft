@@ -217,7 +217,7 @@ public class OrderService {
                     .product(p)
                     .variant(v)
                     .productName(p.getName())
-                    .brandName(p.getBrand().getName())
+                    .brandName(p.safeBrandName())
                     .sku(v.getSku())
                     .variantName(v.getName())
                     .imageUrl(p.getPrimaryImageUrl())

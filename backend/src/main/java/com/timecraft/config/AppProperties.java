@@ -64,7 +64,43 @@ public record AppProperties(
         }
     }
 
-    public record Mail(boolean enabled, String from, boolean logLinks) {
+    public record Mail(
+            boolean enabled,
+            String from,
+            boolean logLinks,
+            String brevoApiKey,
+            String brevoSenderEmail,
+            String brevoSenderName,
+            String brevoApiUrl
+    ) {
+        public boolean brevoConfigured() {
+            return notBlank(brevoApiKey);
+        }
+
+        public String effectiveBrevoSenderEmail() {
+            if (notBlank(brevoSenderEmail)) {
+                return brevoSenderEmail.trim();
+            }
+            if (notBlank(from)) {
+                int lt = from.indexOf('<');
+                int gt = from.indexOf('>');
+                if (lt >= 0 && gt > lt + 1) {
+                    return from.substring(lt + 1, gt).trim();
+                }
+                if (from.contains("@")) {
+                    return from.trim();
+                }
+            }
+            return "no-reply@timecraft.example";
+        }
+
+        public String effectiveBrevoSenderName() {
+            return notBlank(brevoSenderName) ? brevoSenderName.trim() : "TimeCraft";
+        }
+
+        public String effectiveBrevoApiUrl() {
+            return notBlank(brevoApiUrl) ? brevoApiUrl.trim() : "https://api.brevo.com/v3/smtp/email";
+        }
     }
 
     public record RateLimit(boolean enabled, String store, int authCapacity, Duration authWindow) {

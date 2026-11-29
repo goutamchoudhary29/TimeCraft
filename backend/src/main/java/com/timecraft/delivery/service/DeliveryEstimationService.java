@@ -439,7 +439,7 @@ public class DeliveryEstimationService {
             out.add(new ProductDeliveryConfigDto(
                     p.getId(),
                     p.getName(),
-                    p.getBrand() != null ? p.getBrand().getName() : "",
+                    p.safeBrandName(),
                     p.getSku(),
                     wh != null ? wh.getId() : null,
                     wh != null ? wh.getName() : "Default Vault",
@@ -486,7 +486,7 @@ public class DeliveryEstimationService {
         return new ProductDeliveryConfigDto(
                 product.getId(),
                 product.getName(),
-                product.getBrand() != null ? product.getBrand().getName() : "",
+                product.safeBrandName(),
                 product.getSku(),
                 effectiveWh != null ? effectiveWh.getId() : null,
                 effectiveWh != null ? effectiveWh.getName() : "Default Vault",

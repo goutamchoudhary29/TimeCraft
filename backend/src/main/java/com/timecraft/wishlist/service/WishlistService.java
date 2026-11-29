@@ -143,7 +143,7 @@ public class WishlistService {
                 p.getId(),
                 p.getName(),
                 p.getSlug(),
-                p.getBrand().getName(),
+                p.safeBrandName(),
                 v != null ? v.getId() : null,
                 v != null ? v.getName() : null,
                 p.getPrimaryImageUrl(),

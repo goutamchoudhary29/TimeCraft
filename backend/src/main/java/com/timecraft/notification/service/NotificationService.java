@@ -13,22 +13,33 @@ import com.timecraft.order.service.InvoicePdfService;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Manages customer in-app notifications and outbound HTML emails with persistent delivery logs.
+ * Dispatches transactional emails over HTTPS via Brevo API ({@code https://api.brevo.com/v3/smtp/email})
+ * so Render Free Tier deployments never block on outbound SMTP ports, with safe fallback logging.
  * Sensitive tokens are never stored in email_logs (only template name, subject and status).
  */
 @Slf4j
@@ -41,6 +52,20 @@ public class NotificationService {
     private final InvoicePdfService invoicePdfService;
     private final JavaMailSender mailSender;
     private final AppProperties properties;
+    private final Environment environment;
+    private volatile RestClient restClient;
+
+    private RestClient getRestClient() {
+        RestClient client = this.restClient;
+        if (client == null) {
+            SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
+            rf.setConnectTimeout((int) Duration.ofSeconds(8).toMillis());
+            rf.setReadTimeout((int) Duration.ofSeconds(12).toMillis());
+            client = RestClient.builder().requestFactory(rf).build();
+            this.restClient = client;
+        }
+        return client;
+    }
 
     public record NotificationDto(
             Long id,
@@ -266,13 +291,47 @@ public class NotificationService {
                 .relatedId(relatedId)
                 .build();
 
-        if (!properties.mail().enabled()) {
+        boolean mailEnabled = properties.mail().enabled() || properties.mail().brevoConfigured();
+        if (!mailEnabled) {
             logEntry.setStatus("SKIPPED_DISABLED");
             emailLogRepository.save(logEntry);
             return false;
         }
 
         boolean sent = false;
+        if (properties.mail().brevoConfigured()) {
+            try {
+                sendViaBrevo(recipient, subject, html, attachmentName, attachmentBytes);
+                logEntry.setStatus("SENT");
+                logEntry.setSentAt(Instant.now());
+                sent = true;
+            } catch (Exception ex) {
+                log.warn("Brevo HTTPS email delivery failed for {} ({}): {}", recipient, template, ex.getMessage());
+                logEntry.setStatus("FAILED");
+                String err = ex.getMessage();
+                logEntry.setErrorMessage(err != null && err.length() > 500 ? err.substring(0, 500) : err);
+            }
+            emailLogRepository.save(logEntry);
+            return sent;
+        }
+
+        // BREVO_API_KEY is unset: avoid blocking on SMTP in prod when no SMTP username is configured
+        String mailHost = environment.getProperty("spring.mail.host", "");
+        String mailUsername = environment.getProperty("spring.mail.username", "");
+        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        boolean hasSmtpCreds = mailHost != null && !mailHost.isBlank()
+                && !"localhost".equalsIgnoreCase(mailHost.trim())
+                && mailUsername != null && !mailUsername.isBlank();
+
+        if (!hasSmtpCreds || isProd) {
+            log.warn("BREVO_API_KEY not configured; fallback logging email for {} ({}) subject='{}' without SMTP",
+                    recipient, template, subject);
+            logEntry.setStatus("FALLBACK_LOGGED");
+            logEntry.setErrorMessage("BREVO_API_KEY missing; email logged cleanly without SMTP hang");
+            emailLogRepository.save(logEntry);
+            return false;
+        }
+
         try {
             boolean hasAttachment = attachmentName != null && attachmentBytes != null && attachmentBytes.length > 0;
             boolean hasInline = inlineCid != null && inlineResource != null && inlineResource.exists();
@@ -297,13 +356,50 @@ public class NotificationService {
             logEntry.setSentAt(Instant.now());
             sent = true;
         } catch (Exception ex) {
-            log.warn("Email delivery failed for {} ({}): {}", recipient, template, ex.getMessage());
+            log.warn("SMTP email delivery failed for {} ({}): {}", recipient, template, ex.getMessage());
             logEntry.setStatus("FAILED");
             String err = ex.getMessage();
             logEntry.setErrorMessage(err != null && err.length() > 500 ? err.substring(0, 500) : err);
         }
         emailLogRepository.save(logEntry);
         return sent;
+    }
+
+    private void sendViaBrevo(String recipient, String subject, String html,
+                              String attachmentName, byte[] attachmentBytes) {
+        String apiKey = properties.mail().brevoApiKey().trim();
+        String apiUrl = properties.mail().effectiveBrevoApiUrl();
+        String senderEmail = properties.mail().effectiveBrevoSenderEmail();
+        String senderName = properties.mail().effectiveBrevoSenderName();
+
+        // Brevo renders remote HTTPS images directly; rewrite cid:orderConfirmedGif to public HTTPS URL
+        String baseUrl = properties.effectiveBaseUrl();
+        String normalizedHtml = html != null
+                ? html.replace("cid:orderConfirmedGif", baseUrl + "/images/order-confirmed.gif")
+                : "";
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("sender", Map.of("name", senderName, "email", senderEmail));
+        payload.put("to", List.of(Map.of("email", recipient)));
+        payload.put("subject", subject);
+        payload.put("htmlContent", normalizedHtml);
+        if (attachmentName != null && attachmentBytes != null && attachmentBytes.length > 0) {
+            payload.put("attachment", List.of(Map.of(
+                    "name", attachmentName,
+                    "content", Base64.getEncoder().encodeToString(attachmentBytes)
+            )));
+        }
+
+        getRestClient()
+                .post()
+                .uri(apiUrl)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .header("api-key", apiKey)
+                .body(payload)
+                .retrieve()
+                .toBodilessEntity();
+        log.info("Transactional email dispatched over HTTPS (Brevo API) to {}", recipient);
     }
 
     private String buildEmailHtml(String heading, String greeting, String body, String ctaLabel, String ctaUrl) {

@@ -334,8 +334,8 @@ public class CartService {
         }
         Product p = v.getProduct();
         return p != null && !p.isDeleted() && p.getStatus() == ProductStatus.ACTIVE
-                && p.getBrand().isActive() && !p.getBrand().isDeleted()
-                && p.getCategory().isActive() && !p.getCategory().isDeleted();
+                && p.isBrandAvailable()
+                && p.isCategoryAvailable();
     }
 
     private BigDecimal computeSubtotal(Cart cart) {
@@ -379,7 +379,7 @@ public class CartService {
                     p.getId(),
                     p.getName(),
                     p.getSlug(),
-                    p.getBrand().getName(),
+                    p.safeBrandName(),
                     p.getModelName(),
                     p.getMovementType() != null ? p.getMovementType().name() : null,
                     p.getCaseDiameterMm(),
