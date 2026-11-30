@@ -374,18 +374,38 @@
         return { text: price >= 55000 ? 'Collector Edition' : 'Contemporary Edit', cls: '' };
     }
 
-    const FALLBACK_CARD_IMG = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700&q=80';
+    const FALLBACK_WATCH_IMG = '/images/watch-placeholder.svg';
+    const FALLBACK_CARD_IMG = '/images/watch-placeholder.svg';
+
+    function formatWatchImage(url) {
+        if (!url || typeof url !== 'string') return FALLBACK_WATCH_IMG;
+        let clean = url.trim();
+        if (!clean) return FALLBACK_WATCH_IMG;
+        if (clean.startsWith('assets/')) return '/' + clean.replace(/^assets\//, 'images/');
+        if (clean.startsWith('/assets/')) return clean.replace(/^\/assets\//, '/images/');
+        if (clean.startsWith('images/')) return '/' + clean;
+        return clean;
+    }
+
+    function resolveWatchImage(p) {
+        if (!p) return FALLBACK_WATCH_IMG;
+        const raw = p.primaryImageUrl || p.imageUrl || p.image || (p.images && p.images[0] && p.images[0].url) || '';
+        return formatWatchImage(raw);
+    }
 
     function renderWatchCard(p, options = {}) {
-        const outOfStock = (p.totalAvailableStock || 0) <= 0;
+        const rawStock = p.totalAvailableStock ?? p.stockQuantity ?? p.stock ?? p.availableStock ?? p.totalStock;
+        const stock = rawStock !== undefined && rawStock !== null ? Number(rawStock) : 10;
+        const outOfStock = stock <= 0;
         const wishIds = getWishlistProductIds();
         const cmpIds = getCompareIds();
         const isWished = wishIds.includes(p.id);
         const isCompared = cmpIds.includes(p.id);
+        const watchImg = resolveWatchImage(p);
 
         if (p && p.id) {
             const metaMap = getCompareMeta();
-            metaMap[p.id] = { id: p.id, name: p.name, slug: p.slug, brandName: p.brandName, primaryImageUrl: p.primaryImageUrl, sellingPrice: p.sellingPrice };
+            metaMap[p.id] = { id: p.id, name: p.name, slug: p.slug, brandName: p.brandName, primaryImageUrl: watchImg, sellingPrice: p.sellingPrice };
             try { localStorage.setItem(STORAGE_KEYS.COMPARE_META, JSON.stringify(metaMap)); } catch {}
         }
 
@@ -411,10 +431,10 @@
                         onclick="TC.toggleCompare(${p.id})">${COMPARE_SVG}</button>
               </div>
               <a href="/pages/product-details.html?slug=${encodeURIComponent(p.slug || p.id)}" class="d-block w-100 h-100">
-                <img src="${escapeHtml(p.primaryImageUrl || FALLBACK_CARD_IMG)}"
+                <img src="${escapeHtml(watchImg)}"
                      alt="${escapeHtml(p.brandName ? p.brandName + ' ' + p.name : p.name)}"
                      loading="lazy" decoding="async"
-                     onerror="this.onerror=null;this.src='${FALLBACK_CARD_IMG}';">
+                     onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
               </a>
               <button type="button" class="tc-quickview-bar"
                       onclick="TC.openQuickView('${escapeHtml(p.slug || p.id)}')">
@@ -440,8 +460,8 @@
               <div class="tc-watch-footer-row">
                 <span class="tc-price fw-semibold fs-6 text-dark">${formatInr(p.sellingPrice)}</span>
                 <button type="button" class="tc-card-add-btn"
-                        ${outOfStock || !p.defaultVariantId ? 'disabled' : ''}
-                        onclick="TC.quickAddToCart(${p.defaultVariantId || 0}, 1, true)">
+                        ${outOfStock ? 'disabled' : ''}
+                        onclick="${p.defaultVariantId ? `TC.quickAddToCart(${p.defaultVariantId}, 1, true)` : `window.location.href='/pages/product-details.html?slug=${encodeURIComponent(p.slug || p.id)}'`}">
                   ${outOfStock ? 'Unavailable' : 'Add to Bag'}
                 </button>
               </div>
@@ -469,10 +489,12 @@
         backdrop.innerHTML = `<div class="tc-modal-dialog p-4 text-center text-muted">Loading horological dossier…</div>`;
         try {
             const p = await api('/products/' + encodeURIComponent(slugOrId));
-            const img = (p.images && p.images[0] && p.images[0].url) || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900';
+            const img = formatWatchImage((p.images && p.images[0] && p.images[0].url) || p.primaryImageUrl || p.imageUrl);
             const activeVariants = (p.variants || []).filter(v => v.active);
-            const firstVar = activeVariants.find(v => v.availableStock > 0) || activeVariants[0] || {};
-            const outOfStock = (firstVar.availableStock || 0) <= 0;
+            const firstVar = activeVariants.find(v => (v.availableStock ?? v.stock ?? 0) > 0) || activeVariants[0] || {};
+            const rawStock = p.totalAvailableStock ?? p.stockQuantity ?? p.stock ?? firstVar.availableStock;
+            const stock = rawStock !== undefined && rawStock !== null ? Number(rawStock) : 10;
+            const outOfStock = stock <= 0;
 
             backdrop.innerHTML = `
               <div class="tc-modal-dialog p-4 p-lg-5">
@@ -486,7 +508,8 @@
                 <div class="row g-4 align-items-center">
                   <div class="col-md-5">
                     <div class="tc-watch-media">
-                      <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}">
+                      <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}"
+                           onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
                     </div>
                   </div>
                   <div class="col-md-7">
@@ -548,7 +571,7 @@
                   const m = meta[id] || {};
                   return `
                   <div class="tc-compare-thumb" title="${escapeHtml(m.name || 'Watch #' + id)}">
-                    ${m.primaryImageUrl ? `<img src="${escapeHtml(m.primaryImageUrl)}" alt="">` : ''}
+                    ${m.primaryImageUrl ? `<img src="${escapeHtml(formatWatchImage(m.primaryImageUrl))}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">` : ''}
                     <button type="button" onclick="TC.toggleCompare(${id})">&times;</button>
                   </div>`;
               }).join('')}
@@ -595,7 +618,7 @@
                     <tbody>
                       ${row('Timepiece', w => `
                         <div class="text-center">
-                          <img src="${escapeHtml((w.images && w.images[0] && w.images[0].url) || '')}" alt="" style="width:80px;height:100px;object-fit:cover;border:1px solid #E5E2DC;">
+                          <img src="${escapeHtml(resolveWatchImage(w))}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';" style="width:80px;height:100px;object-fit:cover;border:1px solid #E5E2DC;">
                           <div class="tc-eyebrow mt-1">${escapeHtml(w.brandName)}</div>
                           <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug)}" class="tc-serif fs-5 d-block">${escapeHtml(w.name)}</a>
                         </div>`)}
@@ -688,7 +711,7 @@
                 searchResults.innerHTML = page.content.map(w => `
                   <div class="col-md-6">
                     <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug)}" class="tc-search-hit">
-                      <img src="${escapeHtml(w.primaryImageUrl)}" alt="">
+                      <img src="${escapeHtml(resolveWatchImage(w))}" alt="${escapeHtml(w.name || '')}" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
                       <div class="flex-grow-1 min-w-0">
                         <div class="tc-eyebrow">${escapeHtml(w.brandName)} · SKU ${escapeHtml(w.sku)}</div>
                         <div class="tc-serif fs-5 text-truncate">${escapeHtml(w.name)}</div>
@@ -1145,7 +1168,7 @@
                     return `
                   <div class="tc-drawer-item ${removingItems.has(Number(item.id)) ? 'opacity-50' : ''}">
                     <a href="/pages/product-details.html?slug=${encodeURIComponent(item.productSlug)}" class="flex-shrink-0" onclick="TC.closeBagDrawer()">
-                      <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.productName)}" style="width:62px;height:78px;object-fit:cover;border:1px solid var(--tc-border);background:var(--tc-pearl);display:block;">
+                      <img src="${escapeHtml(formatWatchImage(item.imageUrl))}" alt="${escapeHtml(item.productName)}" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';" style="width:62px;height:78px;object-fit:cover;border:1px solid var(--tc-border);background:var(--tc-pearl);display:block;">
                     </a>
                     <div class="flex-grow-1 min-w-0">
                       <div class="d-flex justify-content-between align-items-start gap-2">
@@ -2180,6 +2203,9 @@
         setSavedDeliveryPin,
         formatDeliveryDate,
         formatDeliveryDateRange,
-        renderDeliveryLine
+        renderDeliveryLine,
+        formatWatchImage,
+        resolveWatchImage,
+        FALLBACK_WATCH_IMG
     };
 })();

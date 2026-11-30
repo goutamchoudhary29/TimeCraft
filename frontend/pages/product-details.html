@@ -68,9 +68,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const p = await TC.api('/products/' + encodeURIComponent(slugOrId));
         document.title = `${p.brandName} ${p.name} · TimeCraft Dossier`;
-        const primaryImg = (p.images && p.images.length) ? p.images[0].url : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200';
+        const primaryImg = TC.resolveWatchImage(p);
         const activeVariants = (p.variants || []).filter(v => v.active);
-        const firstVariant = activeVariants.find(v => v.availableStock > 0) || activeVariants[0] || {};
+        const firstVariant = activeVariants.find(v => (v.availableStock ?? v.stock ?? v.stockQuantity ?? 0) > 0) || activeVariants[0] || {};
         const labelObj = TC.getEditorialLabel({
             brandName: p.brandName,
             sellingPrice: firstVariant.sellingPrice || p.sellingPrice,
@@ -114,14 +114,17 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="col-lg-6">
             <div class="tc-watch-media mb-3" style="position:sticky;top:92px;">
               ${labelObj ? `<span class="tc-watch-tag ${labelObj.cls || ''}">${TC.escapeHtml(labelObj.text)}</span>` : ''}
-              <img id="pdpMainImage" src="${TC.escapeHtml(primaryImg)}" alt="${TC.escapeHtml(p.brandName + ' ' + p.name)}" style="transition:opacity 0.25s ease, transform 0.8s var(--tc-ease-out);">
+              <img id="pdpMainImage" src="${TC.escapeHtml(primaryImg)}" alt="${TC.escapeHtml(p.brandName + ' ' + p.name)}"
+                   onerror="this.onerror=null;this.src='${TC.FALLBACK_WATCH_IMG}';"
+                   style="transition:opacity 0.25s ease, transform 0.8s var(--tc-ease-out);">
             </div>
             ${(p.images && p.images.length > 1) ? `
             <div class="d-flex gap-2 flex-wrap" id="pdpThumbsBar">
               ${p.images.map((img, idx) => `
-                <img src="${TC.escapeHtml(img.url)}" alt="${TC.escapeHtml(img.altText || p.name)}"
+                <img src="${TC.escapeHtml(TC.formatWatchImage(img.url))}" alt="${TC.escapeHtml(img.altText || p.name)}"
+                     onerror="this.onerror=null;this.src='${TC.FALLBACK_WATCH_IMG}';"
                      class="tc-pdp-thumb ${idx === 0 ? 'active' : ''}"
-                     data-img-url="${TC.escapeHtml(img.url)}">`).join('')}
+                     data-img-url="${TC.escapeHtml(TC.formatWatchImage(img.url))}">`).join('')}
             </div>` : ''}
           </div>
 
@@ -146,13 +149,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="col-md-8">
                   <label for="pdpVariantSelect" class="form-label small text-uppercase" style="font-size:10.5px;letter-spacing:0.12em;">Select Reference Configuration</label>
                   <select id="pdpVariantSelect" class="form-select">
-                    ${activeVariants.map(v => `
+                    ${activeVariants.map(v => {
+                      const vStock = v.availableStock ?? v.stock ?? v.stockQuantity ?? 10;
+                      return `
                       <option value="${v.id}" data-sku="${TC.escapeHtml(v.sku)}"
                               data-selling="${v.sellingPrice}" data-regular="${v.regularPrice}"
-                              data-stock="${v.availableStock}"
+                              data-stock="${vStock}"
                               ${v.id === firstVariant.id ? 'selected' : ''}>
-                        ${TC.escapeHtml(v.name)} — ${TC.formatInr(v.sellingPrice)} (${v.availableStock > 0 ? v.availableStock + ' in vault' : 'Allocated'})
-                      </option>`).join('')}
+                        ${TC.escapeHtml(v.name)} — ${TC.formatInr(v.sellingPrice)} (${vStock > 0 ? vStock + ' in vault' : 'Allocated'})
+                      </option>`;
+                    }).join('')}
                   </select>
                 </div>
                 <div class="col-md-4">
@@ -161,8 +167,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <div class="col-12 d-flex flex-wrap gap-2 pt-2">
                   <button type="button" id="pdpAddCartBtn" class="btn-tc-primary flex-grow-1"
-                          ${(firstVariant.availableStock || 0) <= 0 ? 'disabled' : ''}>
-                    ${(firstVariant.availableStock || 0) <= 0 ? 'Currently Allocated' : 'Add Timepiece to Bag'}
+                          ${(firstVariant.availableStock ?? firstVariant.stock ?? firstVariant.stockQuantity ?? 10) <= 0 ? 'disabled' : ''}>
+                    ${(firstVariant.availableStock ?? firstVariant.stock ?? firstVariant.stockQuantity ?? 10) <= 0 ? 'Currently Allocated' : 'Add Timepiece to Bag'}
                   </button>
                   <button type="button" class="btn-tc-secondary" onclick="TC.quickAddToWishlist(${p.id}, document.getElementById('pdpVariantSelect')?.value)">Wishlist</button>
                   <button type="button" class="btn-tc-secondary" onclick="TC.toggleCompare(${p.id})">Compare</button>

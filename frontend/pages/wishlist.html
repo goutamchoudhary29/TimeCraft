@@ -38,7 +38,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="col-sm-6 col-lg-3">
                   <div class="tc-watch-card">
                     <a href="/pages/product-details.html?slug=${encodeURIComponent(item.productSlug)}" class="tc-watch-media d-block">
-                      <img src="${TC.escapeHtml(item.imageUrl)}" alt="${TC.escapeHtml(item.productName)}">
+                      <img src="${TC.escapeHtml(TC.formatWatchImage(item.imageUrl))}" alt="${TC.escapeHtml(item.productName)}"
+                           onerror="this.onerror=null;this.src='${TC.FALLBACK_WATCH_IMG}';">
                     </a>
                     <div class="tc-watch-body">
                       <div>

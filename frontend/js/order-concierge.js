@@ -5,7 +5,7 @@
  * PDF invoice generation, shipment telemetry, and validated cancellation rules.
  */
 (function () {
-    const FALLBACK_WATCH_IMG = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80';
+    const FALLBACK_WATCH_IMG = '/images/watch-placeholder.svg';
 
     const exactInr = new Intl.NumberFormat('en-IN', {
         style: 'currency',
@@ -836,7 +836,7 @@
                           const titleHtml = watchHref
                               ? `<a href="${watchHref}">${TC.escapeHtml(item.productName)}</a>`
                               : TC.escapeHtml(item.productName);
-                          const imgTag = `<img src="${TC.escapeHtml(item.imageUrl || FALLBACK_WATCH_IMG)}"
+                          const imgTag = `<img src="${TC.escapeHtml(TC.formatWatchImage(item.imageUrl || FALLBACK_WATCH_IMG))}"
                                                alt="${TC.escapeHtml(item.brandName + ' ' + item.productName)}"
                                                loading="lazy" decoding="async"
                                                onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">`;

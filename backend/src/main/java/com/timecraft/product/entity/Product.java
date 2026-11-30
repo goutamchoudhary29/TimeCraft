@@ -160,13 +160,15 @@ public class Product extends BaseEntity {
 
     public String getPrimaryImageUrl() {
         if (images == null || images.isEmpty()) {
-            return "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200&q=80";
+            return "/images/watch-placeholder.svg";
         }
         return images.stream()
-                .filter(ProductImage::isPrimary)
+                .filter(img -> img != null && img.getUrl() != null && !img.getUrl().isBlank())
+                .sorted((a, b) -> Boolean.compare(b.isPrimary(), a.isPrimary()))
                 .map(ProductImage::getUrl)
                 .findFirst()
-                .orElse(images.get(0).getUrl());
+                .filter(url -> !url.isBlank())
+                .orElse("/images/watch-placeholder.svg");
     }
 
     public Long safeBrandId() {

@@ -1,5 +1,6 @@
 package com.timecraft.product.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.timecraft.delivery.dto.DeliveryDtos.DeliveryEstimateDto;
 import com.timecraft.product.entity.MovementType;
 import com.timecraft.product.entity.ProductStatus;
@@ -54,6 +55,20 @@ public final class ProductDtos {
             int availableStock,
             boolean active
     ) {
+        @JsonProperty("stock")
+        public int stock() {
+            return availableStock;
+        }
+
+        @JsonProperty("stockQuantity")
+        public int stockQuantity() {
+            return availableStock;
+        }
+
+        @JsonProperty("inStock")
+        public boolean inStock() {
+            return availableStock > 0;
+        }
     }
 
     public record ImageDto(
@@ -111,6 +126,35 @@ public final class ProductDtos {
             String primaryImageUrl,
             DeliveryEstimateDto deliveryEstimate
     ) {
+        @JsonProperty("stock")
+        public int stock() {
+            return totalAvailableStock;
+        }
+
+        @JsonProperty("stockQuantity")
+        public int stockQuantity() {
+            return totalAvailableStock;
+        }
+
+        @JsonProperty("availableStock")
+        public int availableStock() {
+            return totalAvailableStock;
+        }
+
+        @JsonProperty("inStock")
+        public boolean inStock() {
+            return totalAvailableStock > 0;
+        }
+
+        @JsonProperty("imageUrl")
+        public String imageUrl() {
+            return primaryImageUrl;
+        }
+
+        @JsonProperty("image")
+        public String image() {
+            return primaryImageUrl;
+        }
     }
 
     public record ProductDetailDto(
@@ -153,6 +197,48 @@ public final class ProductDtos {
             Instant createdAt,
             DeliveryEstimateDto deliveryEstimate
     ) {
+        @JsonProperty("stock")
+        public int stock() {
+            return totalAvailableStock;
+        }
+
+        @JsonProperty("stockQuantity")
+        public int stockQuantity() {
+            return totalAvailableStock;
+        }
+
+        @JsonProperty("availableStock")
+        public int availableStock() {
+            return totalAvailableStock;
+        }
+
+        @JsonProperty("inStock")
+        public boolean inStock() {
+            return totalAvailableStock > 0;
+        }
+
+        @JsonProperty("imageUrl")
+        public String imageUrl() {
+            return getPrimaryImageUrl();
+        }
+
+        @JsonProperty("image")
+        public String image() {
+            return getPrimaryImageUrl();
+        }
+
+        @JsonProperty("primaryImageUrl")
+        public String getPrimaryImageUrl() {
+            if (images != null && !images.isEmpty()) {
+                return images.stream()
+                        .filter(img -> img != null && img.url() != null && !img.url().isBlank())
+                        .sorted((a, b) -> Boolean.compare(b.primary(), a.primary()))
+                        .map(ImageDto::url)
+                        .findFirst()
+                        .orElse(images.get(0).url());
+            }
+            return "/images/watch-placeholder.svg";
+        }
     }
 
     public record ProductUpsertRequest(

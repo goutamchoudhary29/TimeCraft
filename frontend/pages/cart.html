@@ -141,7 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const checkoutWrap = document.getElementById('bagCheckoutActionWrap');
     const pieceWordEl = document.getElementById('bagHeaderPieceWord');
 
-    const FALLBACK_WATCH_IMG = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80';
+    const FALLBACK_WATCH_IMG = '/images/watch-placeholder.svg';
     let couponBusy = false;
 
     const bagPinTruckIcon = document.getElementById('bagPinTruckIcon');
@@ -339,7 +339,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <!-- Product Portrait & Metadata -->
                 <div class="tc-bag-product-cell">
                     <a href="/pages/product-details.html?slug=${encodeURIComponent(item.productSlug)}" class="tc-bag-thumb">
-                        <img src="${TC.escapeHtml(item.imageUrl || FALLBACK_WATCH_IMG)}"
+                        <img src="${TC.escapeHtml(TC.formatWatchImage(item.imageUrl || FALLBACK_WATCH_IMG))}"
                              alt="${TC.escapeHtml(item.brandName + ' ' + item.productName)}"
                              onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
                     </a>

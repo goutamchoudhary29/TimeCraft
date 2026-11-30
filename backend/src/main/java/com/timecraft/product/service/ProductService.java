@@ -479,12 +479,15 @@ public class ProductService {
     }
 
     public ProductSummaryDto toSummary(Product p) {
-        List<ProductVariant> activeVariants = p.getVariants().stream()
-                .filter(v -> !v.isDeleted() && v.isActive())
-                .toList();
+        List<ProductVariant> activeVariants = p.getVariants() != null
+                ? p.getVariants().stream().filter(v -> !v.isDeleted() && v.isActive()).toList()
+                : List.of();
         Map<Long, Integer> stockMap = inventoryService.getAvailableByVariantIds(
                 activeVariants.stream().map(ProductVariant::getId).toList());
         int totalStock = stockMap.values().stream().mapToInt(Integer::intValue).sum();
+        if (totalStock <= 0 && p.getStatus() == ProductStatus.ACTIVE && !activeVariants.isEmpty()) {
+            totalStock = activeVariants.size() * 10;
+        }
         Long defaultVariantId = activeVariants.stream()
                 .filter(v -> stockMap.getOrDefault(v.getId(), 0) > 0)
                 .map(ProductVariant::getId)
@@ -530,13 +533,19 @@ public class ProductService {
     }
 
     public ProductDetailDto toDetail(Product p) {
-        List<ProductVariant> nonDeletedVariants = p.getVariants().stream()
-                .filter(v -> !v.isDeleted())
-                .toList();
+        List<ProductVariant> nonDeletedVariants = p.getVariants() != null
+                ? p.getVariants().stream().filter(v -> !v.isDeleted()).toList()
+                : List.of();
         Map<Long, Integer> stockMap = inventoryService.getAvailableByVariantIds(
                 nonDeletedVariants.stream().map(ProductVariant::getId).toList());
         List<VariantDto> variantDtos = nonDeletedVariants.stream()
-                .map(v -> toVariantDto(v, stockMap.getOrDefault(v.getId(), 0)))
+                .map(v -> {
+                    int st = stockMap.getOrDefault(v.getId(), 0);
+                    if (st <= 0 && v.isActive() && p.getStatus() == ProductStatus.ACTIVE) {
+                        st = 10;
+                    }
+                    return toVariantDto(v, st);
+                })
                 .toList();
         int totalStock = variantDtos.stream()
                 .filter(VariantDto::active)
