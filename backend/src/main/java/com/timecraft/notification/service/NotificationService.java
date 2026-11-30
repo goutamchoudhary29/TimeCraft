@@ -26,6 +26,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -305,6 +306,13 @@ public class NotificationService {
                 logEntry.setStatus("SENT");
                 logEntry.setSentAt(Instant.now());
                 sent = true;
+            } catch (RestClientResponseException ex) {
+                String responseBody = ex.getResponseBodyAsString();
+                log.warn("Brevo HTTPS email delivery failed for {} ({}) - Status: {}, Response body: {}",
+                        recipient, template, ex.getStatusCode(), responseBody);
+                logEntry.setStatus("FAILED");
+                String err = "HTTP " + ex.getStatusCode() + ": " + responseBody;
+                logEntry.setErrorMessage(err.length() > 500 ? err.substring(0, 500) : err);
             } catch (Exception ex) {
                 log.warn("Brevo HTTPS email delivery failed for {} ({}): {}", recipient, template, ex.getMessage());
                 logEntry.setStatus("FAILED");
@@ -367,7 +375,11 @@ public class NotificationService {
 
     private void sendViaBrevo(String recipient, String subject, String html,
                               String attachmentName, byte[] attachmentBytes) {
-        String apiKey = properties.mail().brevoApiKey().trim();
+        String apiKey = properties.mail().effectiveBrevoApiKey();
+        int keyLength = apiKey.length();
+        String keyPrefix = keyLength >= 8 ? apiKey.substring(0, 8) : (keyLength > 0 ? apiKey : "[EMPTY]");
+        log.info("[BREVO] Preparing dispatch to {}. API key length={}, prefix='{}...'", recipient, keyLength, keyPrefix);
+
         String apiUrl = properties.mail().effectiveBrevoApiUrl();
         String senderEmail = properties.mail().effectiveBrevoSenderEmail();
         String senderName = properties.mail().effectiveBrevoSenderName();
@@ -390,16 +402,27 @@ public class NotificationService {
             )));
         }
 
-        getRestClient()
-                .post()
-                .uri(apiUrl)
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON)
-                .header("api-key", apiKey)
-                .body(payload)
-                .retrieve()
-                .toBodilessEntity();
-        log.info("Transactional email dispatched over HTTPS (Brevo API) to {}", recipient);
+        try {
+            getRestClient()
+                    .post()
+                    .uri(apiUrl)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .header("api-key", apiKey)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+            log.info("Transactional email dispatched over HTTPS (Brevo API) to {}", recipient);
+        } catch (RestClientResponseException ex) {
+            String errorBody = ex.getResponseBodyAsString();
+            log.error("Brevo API HTTP error: status={} {}, body='{}'. API key length={}, prefix='{}...'",
+                    ex.getStatusCode(), ex.getStatusText(), errorBody, keyLength, keyPrefix);
+            throw ex;
+        } catch (Exception ex) {
+            log.error("Brevo API call failed: {}. API key length={}, prefix='{}...'",
+                    ex.getMessage(), keyLength, keyPrefix, ex);
+            throw ex;
+        }
     }
 
     private String buildEmailHtml(String heading, String greeting, String body, String ctaLabel, String ctaUrl) {

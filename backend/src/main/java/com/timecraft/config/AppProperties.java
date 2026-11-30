@@ -73,8 +73,19 @@ public record AppProperties(
             String brevoSenderName,
             String brevoApiUrl
     ) {
+        public String effectiveBrevoApiKey() {
+            if (!notBlank(brevoApiKey)) {
+                return "";
+            }
+            String key = brevoApiKey.trim();
+            if ((key.startsWith("\"") && key.endsWith("\"")) || (key.startsWith("'") && key.endsWith("'"))) {
+                key = key.substring(1, key.length() - 1).trim();
+            }
+            return key;
+        }
+
         public boolean brevoConfigured() {
-            return notBlank(brevoApiKey);
+            return notBlank(effectiveBrevoApiKey());
         }
 
         public String effectiveBrevoSenderEmail() {
