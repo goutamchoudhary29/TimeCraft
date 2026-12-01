@@ -167,8 +167,9 @@ public class ProductService {
     @Transactional
     public void quickRestock(Long productId, int amount) {
         if (amount <= 0) return;
-        Product product = requireProduct(productId);
-        List<ProductVariant> variants = variantRepository.findByProductIdAndDeletedFalseOrderByDisplayOrderAsc(productId);
+        Product product = productRepository.findByIdAndDeletedFalse(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+        List<ProductVariant> variants = variantRepository.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(productId);
         ProductVariant targetVariant = variants.stream().filter(ProductVariant::isActive).findFirst()
                 .orElseGet(() -> !variants.isEmpty() ? variants.get(0) : null);
         if (targetVariant == null) {
