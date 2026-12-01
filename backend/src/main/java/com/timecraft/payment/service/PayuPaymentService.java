@@ -161,6 +161,8 @@ public class PayuPaymentService {
 
         String baseUrl = resolveCallbackBaseUrl(requestBaseUrl);
         String callbackUrl = baseUrl + "/api/v1/payments/payu/callback";
+        log.info("PayU payment initiated: order={} txnid={} actionUrl={} callbackUrl={}",
+                order.getOrderNumber(), txnid, actionUrl, callbackUrl);
 
         String hash = computeRequestHash(
                 key, txnid, amountStr, productInfo, firstName, email,
@@ -485,14 +487,23 @@ public class PayuPaymentService {
     }
 
     private String resolveCallbackBaseUrl(String requestBaseUrl) {
+        String cleanRequestOrigin = (requestBaseUrl != null && !requestBaseUrl.isBlank())
+                ? trimTrailingSlash(requestBaseUrl)
+                : null;
+        boolean requestIsPublic = cleanRequestOrigin != null
+                && !cleanRequestOrigin.contains("localhost")
+                && !cleanRequestOrigin.contains("127.0.0.1");
+        if (requestIsPublic) {
+            return cleanRequestOrigin;
+        }
         String configured = appProperties.effectiveBaseUrl();
         boolean configuredIsPublic = configured != null && !configured.isBlank()
                 && !configured.contains("localhost") && !configured.contains("127.0.0.1");
         if (configuredIsPublic) {
             return configured;
         }
-        if (requestBaseUrl != null && !requestBaseUrl.isBlank()) {
-            return trimTrailingSlash(requestBaseUrl);
+        if (cleanRequestOrigin != null) {
+            return cleanRequestOrigin;
         }
         return configured;
     }

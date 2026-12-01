@@ -112,15 +112,31 @@ public class PaymentController {
             return null;
         }
         String proto = request.getHeader("X-Forwarded-Proto");
+        if (proto != null && proto.contains(",")) {
+            proto = proto.split(",")[0].trim();
+        }
         String host = request.getHeader("X-Forwarded-Host");
-        if (proto != null && !proto.isBlank() && host != null && !host.isBlank()) {
-            return proto.trim() + "://" + host.trim();
+        if (host == null || host.isBlank()) {
+            host = request.getHeader("Host");
+        }
+        if (host != null && host.contains(",")) {
+            host = host.split(",")[0].trim();
+        }
+        if (host != null && !host.isBlank()) {
+            String effectiveProto = (proto != null && !proto.isBlank()) ? proto.trim() : request.getScheme();
+            if (host.endsWith(".onrender.com")) {
+                effectiveProto = "https";
+            }
+            return effectiveProto + "://" + host.trim();
         }
         String scheme = request.getScheme();
         String serverName = request.getServerName();
         int port = request.getServerPort();
         if (serverName == null || serverName.isBlank()) {
             return null;
+        }
+        if (serverName.endsWith(".onrender.com")) {
+            return "https://" + serverName;
         }
         boolean standardPort = ("http".equalsIgnoreCase(scheme) && port == 80)
                 || ("https".equalsIgnoreCase(scheme) && port == 443);
