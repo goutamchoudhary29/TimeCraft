@@ -223,9 +223,13 @@
         if (!summary || !summary.id) return;
         try {
             let list = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT) || '[]');
-            list = list.filter(x => x.id !== summary.id);
+            list = list.filter(x => Number(x.id) !== Number(summary.id));
             list.unshift(summary);
             localStorage.setItem(STORAGE_KEYS.RECENT, JSON.stringify(list.slice(0, 8)));
+            const recentContainer = document.getElementById('tcRecentScroller');
+            if (recentContainer) {
+                renderRecentlyViewedStrip('tcRecentScroller');
+            }
         } catch {}
     }
 
@@ -235,6 +239,78 @@
         } catch {
             return [];
         }
+    }
+
+    function clearRecentlyViewed() {
+        try {
+            localStorage.removeItem(STORAGE_KEYS.RECENT);
+            const host = document.getElementById('tcRecentScroller');
+            const section = document.getElementById('tcRecentlyViewedSection');
+            if (host) host.innerHTML = '';
+            if (section) section.classList.add('d-none');
+            toast('Recently viewed archive cleared');
+        } catch {}
+    }
+
+    function renderRecentlyViewedStrip(containerId = 'tcRecentScroller') {
+        const host = document.getElementById(containerId);
+        if (!host) return;
+        const list = getRecentlyViewed();
+        const section = document.getElementById('tcRecentlyViewedSection');
+        if (!list || !list.length) {
+            if (section) section.classList.add('d-none');
+            host.innerHTML = '';
+            return;
+        }
+        if (section) section.classList.remove('d-none');
+        host.innerHTML = list.map(w => `
+            <div class="tc-recent-card">
+                <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug || w.id)}" class="tc-recent-media">
+                    <img src="${escapeHtml(formatWatchImage(w.primaryImageUrl || w.imageUrl))}"
+                         alt="${escapeHtml(w.name || 'Timepiece')}"
+                         loading="lazy"
+                         onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
+                </a>
+                <div class="tc-eyebrow mb-1" style="font-size:9.5px;">${escapeHtml(w.brandName || 'Haute Horlogerie')}</div>
+                <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug || w.id)}" class="tc-serif fs-6 text-truncate d-block mb-1 text-dark text-decoration-none">${escapeHtml(w.name || '')}</a>
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                    <span class="tc-price fw-semibold small">${formatInr(w.sellingPrice)}</span>
+                    <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size:10px;" onclick="TC.openQuickView('${escapeHtml(w.slug || w.id)}')">View</button>
+                </div>
+            </div>
+        `).join('');
+        refreshZoom(host);
+    }
+
+    function toggleGiftBox(checked) {
+        try {
+            if (checked) {
+                localStorage.setItem('tc_gift_box', 'true');
+                toast('Complimentary Maison gift packaging added to your bag');
+            } else {
+                localStorage.removeItem('tc_gift_box');
+                toast('Maison gift packaging removed');
+            }
+        } catch {}
+    }
+
+    function toggleEngravingSection(checked) {
+        const wrap = document.getElementById('tcBagEngravingInputWrap');
+        if (wrap) wrap.style.display = checked ? 'block' : 'none';
+        if (!checked) {
+            try { localStorage.removeItem('tc_custom_engraving'); } catch {}
+        }
+    }
+
+    function saveEngravingText(text) {
+        try {
+            const clean = String(text || '').trim();
+            if (clean) {
+                localStorage.setItem('tc_custom_engraving', clean);
+            } else {
+                localStorage.removeItem('tc_custom_engraving');
+            }
+        } catch {}
     }
 
     async function quickAddToCart(variantId, quantity = 1, openDrawer = true) {
@@ -418,28 +494,37 @@
             ? `<div class="tc-watch-model-ref tc-num">Ref. ${escapeHtml(p.modelName)}</div>`
             : `<div class="tc-watch-model-ref">&nbsp;</div>`;
 
+
+
         const cardHtml = `
           <article class="tc-watch-card">
-            <div class="tc-watch-media">
+            <div class="tc-watch-media position-relative overflow-hidden">
               ${badge}
-              <div class="tc-card-FloatingActions">
-                <button type="button" class="tc-card-icon-pill ${isWished ? 'active' : ''}"
-                        data-wish-btn="${p.id}" title="Save to Wishlist" aria-label="Save to Wishlist"
-                        onclick="TC.quickAddToWishlist(${p.id}, ${p.defaultVariantId || 'null'})">${HEART_SVG}</button>
-                <button type="button" class="tc-card-icon-pill tc-compare-pill ${isCompared ? 'active-gold' : ''}"
-                        data-compare-btn="${p.id}" title="Compare Timepiece" aria-label="Compare Timepiece"
-                        onclick="TC.toggleCompare(${p.id})">${COMPARE_SVG}</button>
-              </div>
-              <a href="/pages/product-details.html?slug=${encodeURIComponent(p.slug || p.id)}" class="d-block w-100 h-100">
-                <img src="${escapeHtml(watchImg)}"
+              <a href="/pages/product-details.html?slug=${encodeURIComponent(p.slug || p.id)}" class="d-block w-100 h-100 position-relative">
+                <img class="tc-card-img-primary"
+                     src="${escapeHtml(watchImg)}"
                      alt="${escapeHtml(p.brandName ? p.brandName + ' ' + p.name : p.name)}"
                      loading="lazy" decoding="async"
                      onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
+
               </a>
-              <button type="button" class="tc-quickview-bar"
-                      onclick="TC.openQuickView('${escapeHtml(p.slug || p.id)}')">
-                Quick View Dossier
-              </button>
+              <!-- Frosted-Glass Hover Action Bar -->
+              <div class="tc-card-frosted-bar">
+                <button type="button" class="tc-card-quickview-btn"
+                        onclick="TC.openQuickView('${escapeHtml(p.slug || p.id)}')">
+                  Quick View
+                </button>
+                <button type="button" class="tc-card-pill-btn ${isWished ? 'active' : ''}"
+                        data-wish-btn="${p.id}" title="Save to Wishlist" aria-label="Save to Wishlist"
+                        onclick="TC.quickAddToWishlist(${p.id}, ${p.defaultVariantId || 'null'})">
+                  ${HEART_SVG}
+                </button>
+                <button type="button" class="tc-card-pill-btn tc-compare-pill ${isCompared ? 'active-gold' : ''}"
+                        data-compare-btn="${p.id}" title="Compare Timepiece" aria-label="Compare Timepiece"
+                        onclick="TC.toggleCompare(${p.id})">
+                  ${COMPARE_SVG}
+                </button>
+              </div>
             </div>
             <div class="tc-watch-body">
               <div class="min-w-0">
@@ -457,8 +542,11 @@
                 </div>
                 ${renderDeliveryLine(p.deliveryEstimate, { className: 'tc-card-delivery' })}
               </div>
-              <div class="tc-watch-footer-row">
-                <span class="tc-price fw-semibold fs-6 text-dark">${formatInr(p.sellingPrice)}</span>
+              <div class="tc-watch-footer-row align-items-center">
+                <div class="d-flex flex-column">
+                  <span class="tc-price fw-semibold fs-6 text-dark">${formatInr(p.sellingPrice)}</span>
+                  ${!outOfStock ? '<span class="tc-stock-pill-instock mt-1">In Stock</span>' : '<span class="tc-stock-pill-out mt-1">Out of Stock</span>'}
+                </div>
                 <button type="button" class="tc-card-add-btn"
                         ${outOfStock ? 'disabled' : ''}
                         onclick="${p.defaultVariantId ? `TC.quickAddToCart(${p.defaultVariantId}, 1, true)` : `window.location.href='/pages/product-details.html?slug=${encodeURIComponent(p.slug || p.id)}'`}">
@@ -475,8 +563,34 @@
     }
 
     // =========================================================================
-    // QUICK VIEW MODAL
+    // QUICK VIEW MODAL WITH LUME VIEW & CASE SIZE VISUALIZER
     // =========================================================================
+    function toggleLumeView(btn) {
+        const media = document.getElementById('tcQuickViewMedia');
+        if (!media) return;
+        const isLume = media.classList.toggle('is-lume');
+        if (btn) {
+            btn.classList.toggle('is-active', isLume);
+            btn.innerHTML = isLume ? '☀️ Day View' : '🌙 Toggle Lume Glow';
+        }
+    }
+
+    function setWristSize(mm) {
+        const dial = document.getElementById('tcWristWatchDial');
+        const disp = document.getElementById('tcWristSizeDisplay');
+        if (dial) {
+            dial.style.width = (mm * 2.2) + 'px';
+            dial.style.height = (mm * 2.2) + 'px';
+        }
+        if (disp) {
+            disp.textContent = mm + ' MM';
+        }
+        document.querySelectorAll('.tc-size-pill').forEach(btn => {
+            btn.classList.toggle('btn-dark', btn.textContent.trim() === mm + 'mm');
+            btn.classList.toggle('btn-outline-secondary', btn.textContent.trim() !== mm + 'mm');
+        });
+    }
+
     async function openQuickView(slugOrId) {
         let backdrop = document.getElementById('tcQuickViewBackdrop');
         if (!backdrop) {
@@ -496,26 +610,39 @@
             const stock = rawStock !== undefined && rawStock !== null ? Number(rawStock) : 10;
             const outOfStock = stock <= 0;
 
+            recordRecentlyViewed({
+                id: p.id,
+                name: p.name,
+                slug: p.slug,
+                brandName: p.brandName,
+                primaryImageUrl: img,
+                sellingPrice: firstVar.sellingPrice || p.sellingPrice
+            });
+
             backdrop.innerHTML = `
-              <div class="tc-modal-dialog p-4 p-lg-5">
+              <div class="tc-modal-dialog p-4 p-lg-5" style="max-width:920px;">
                 <div class="d-flex justify-content-between align-items-start mb-3">
                   <div>
-                    <div class="tc-eyebrow">${escapeHtml(p.brandName)} · Model ${escapeHtml(p.modelName)}</div>
+                    <div class="tc-eyebrow">${escapeHtml(p.brandName)} · Model ${escapeHtml(p.modelName || 'Haute Horlogerie')}</div>
                     <h2 class="tc-serif fs-2 mb-0">${escapeHtml(p.name)}</h2>
                   </div>
                   <button type="button" class="btn-close" onclick="document.getElementById('tcQuickViewBackdrop')?.remove()"></button>
                 </div>
-                <div class="row g-4 align-items-center">
-                  <div class="col-md-5">
-                    <div class="tc-watch-media">
+                <div class="row g-4 align-items-start">
+                  <div class="col-md-5 text-center">
+                    <div class="tc-watch-media position-relative" id="tcQuickViewMedia">
                       <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}"
                            onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
                     </div>
+                    <button type="button" class="tc-lume-toggle-btn" id="tcLumeBtn" onclick="TC.toggleLumeView(this)">
+                      🌙 Toggle Lume Glow
+                    </button>
                   </div>
                   <div class="col-md-7">
-                    <div class="d-flex align-items-baseline gap-2 mb-3 tc-price">
+                    <div class="d-flex align-items-baseline gap-2 mb-2 tc-price">
                       <span class="fs-3 fw-semibold">${formatInr(firstVar.sellingPrice || p.sellingPrice)}</span>
                       ${Number(p.discountPercent) > 0 ? `<span class="text-muted text-decoration-line-through">${formatInr(firstVar.regularPrice || p.regularPrice)}</span>` : ''}
+                      ${!outOfStock ? '<span class="tc-stock-pill-instock ms-2">In Stock</span>' : '<span class="tc-stock-pill-out ms-2">Out of Stock</span>'}
                     </div>
                     <p class="small text-muted mb-3">${escapeHtml(p.shortDescription || p.description || '')}</p>
                     <table class="table table-sm table-bordered tc-spec-table small mb-3">
@@ -528,6 +655,25 @@
                         <tr><th>Warranty</th><td>${p.warrantyMonths} Months Official Warranty</td></tr>
                       </tbody>
                     </table>
+
+                    <!-- Interactive Case Size Visualizer (36mm–44mm) -->
+                    <div class="tc-case-visualizer-box mb-3">
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="tc-eyebrow" style="font-size:9.5px;">Interactive Wrist Proportion (17cm / 6.7" Wrist)</span>
+                        <span class="badge bg-white text-dark border" id="tcWristSizeDisplay">${p.caseDiameterMm || 40} MM</span>
+                      </div>
+                      <div class="tc-wrist-preview-stage">
+                        <div class="tc-wrist-band"></div>
+                        <div id="tcWristWatchDial" class="tc-wrist-dial" style="width:${(p.caseDiameterMm || 40) * 2.2}px;height:${(p.caseDiameterMm || 40) * 2.2}px;"></div>
+                      </div>
+                      <div class="d-flex justify-content-center gap-1">
+                        ${[36, 38, 40, 42, 44].map(s => `
+                          <button type="button" class="btn btn-sm ${Number(p.caseDiameterMm) === s ? 'btn-dark' : 'btn-outline-secondary'} tc-size-pill"
+                                  onclick="TC.setWristSize(${s})">${s}mm</button>
+                        `).join('')}
+                      </div>
+                    </div>
+
                     <div class="d-flex flex-wrap gap-2">
                       <button type="button" class="btn-tc-primary flex-grow-1"
                               ${outOfStock || !firstVar.id ? 'disabled' : ''}
@@ -540,6 +686,7 @@
                   </div>
                 </div>
               </div>`;
+            refreshZoom(backdrop);
         } catch (err) {
             backdrop.innerHTML = `<div class="tc-modal-dialog p-4 text-danger">${escapeHtml(err.message)}</div>`;
         }
@@ -618,7 +765,9 @@
                     <tbody>
                       ${row('Timepiece', w => `
                         <div class="text-center">
-                          <img src="${escapeHtml(resolveWatchImage(w))}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';" style="width:80px;height:100px;object-fit:cover;border:1px solid #E5E2DC;">
+                          <div class="tc-compare-preview-frame" style="width:80px;height:100px;">
+                            <img src="${escapeHtml(resolveWatchImage(w))}" alt="${escapeHtml(w.name || '')}" data-tc-zoom-img data-zoom-toggle="false" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
+                          </div>
                           <div class="tc-eyebrow mt-1">${escapeHtml(w.brandName)}</div>
                           <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug)}" class="tc-serif fs-5 d-block">${escapeHtml(w.name)}</a>
                         </div>`)}
@@ -634,14 +783,57 @@
                   </table>
                 </div>
               </div>`;
+            refreshZoom(backdrop);
         } catch (err) {
             backdrop.innerHTML = `<div class="tc-modal-dialog p-4 text-danger">${escapeHtml(err.message)}</div>`;
         }
     }
 
     // =========================================================================
-    // SLIDE-OVER BAG DRAWER
+    // SLIDE-OVER BAG DRAWER & INSTANT SEARCH OVERLAY
     // =========================================================================
+    let activeSearchCategory = 'ALL';
+
+    function setSearchFilter(filterKey) {
+        activeSearchCategory = filterKey || 'ALL';
+        document.querySelectorAll('.tc-search-pill').forEach(btn => {
+            btn.classList.toggle('active', (btn.dataset.filter || 'ALL') === activeSearchCategory);
+        });
+        const input = document.getElementById('tcInstantSearchInput');
+        const q = input ? input.value.trim() : '';
+        const searchResults = document.getElementById('tcInstantSearchResults');
+        if (searchResults && typeof window.__runInstantSearch === 'function') {
+            window.__runInstantSearch(q);
+        }
+    }
+
+    let zoomScriptRequested = false;
+    function ensureZoomLoaded() {
+        if (window.TCZoom) return;
+        if (zoomScriptRequested || document.querySelector('script[src*="/js/zoom.js"]')) {
+            zoomScriptRequested = true;
+            return;
+        }
+        zoomScriptRequested = true;
+        const s = document.createElement('script');
+        s.src = '/js/zoom.js';
+        s.async = true;
+        s.onload = () => {
+            if (window.TCZoom && typeof window.TCZoom.refresh === 'function') {
+                window.TCZoom.refresh(document);
+            }
+        };
+        document.head.appendChild(s);
+    }
+
+    function refreshZoom(root) {
+        if (window.TCZoom && typeof window.TCZoom.refresh === 'function') {
+            window.TCZoom.refresh(root || document);
+        } else {
+            ensureZoomLoaded();
+        }
+    }
+
     function ensureGlobalOverlays() {
         if (document.getElementById('tcSearchOverlay')) return;
         const host = document.createElement('div');
@@ -656,6 +848,13 @@
                 </div>
                 <input type="search" id="tcInstantSearchInput" class="tc-search-input-lg"
                        placeholder="Type watch name, Maison (e.g. Titan, Aurelian) or SKU…" autocomplete="off">
+                <div class="tc-search-pills">
+                  <button type="button" class="tc-search-pill active" data-filter="ALL" onclick="TC.setSearchFilter('ALL')">All Collections</button>
+                  <button type="button" class="tc-search-pill" data-filter="AUTOMATIC" onclick="TC.setSearchFilter('AUTOMATIC')">Automatic</button>
+                  <button type="button" class="tc-search-pill" data-filter="CHRONOGRAPH" onclick="TC.setSearchFilter('CHRONOGRAPH')">Chronograph</button>
+                  <button type="button" class="tc-search-pill" data-filter="DIVER" onclick="TC.setSearchFilter('DIVER')">Diver</button>
+                  <button type="button" class="tc-search-pill" data-filter="DRESS" onclick="TC.setSearchFilter('DRESS')">Dress</button>
+                </div>
                 <div class="row g-3 mt-3" id="tcInstantSearchResults"></div>
               </div>
             </div>
@@ -697,18 +896,38 @@
             }
         });
 
+        window.__runInstantSearch = runInstantSearch;
+
         async function runInstantSearch(q) {
-            if (!q) {
+            let searchQuery = q;
+            if (!searchQuery && activeSearchCategory !== 'ALL') {
+                searchQuery = activeSearchCategory.toLowerCase();
+            }
+            if (!searchQuery && activeSearchCategory === 'ALL') {
                 searchResults.innerHTML = `<div class="col-12 small text-muted">Popular searches: <a href="/pages/search.html?q=Titan" class="text-decoration-underline">Titan</a> · <a href="/pages/search.html?q=Fastrack" class="text-decoration-underline">Fastrack</a> · <a href="/pages/search.html?q=Moonphase" class="text-decoration-underline">Moonphase</a> · <a href="/pages/search.html?q=Diver" class="text-decoration-underline">Diver 300</a></div>`;
                 return;
             }
             try {
-                const page = await api('/products/search?size=6&q=' + encodeURIComponent(q));
-                if (!page.content || !page.content.length) {
-                    searchResults.innerHTML = `<div class="col-12 small text-muted">No watches matched “${escapeHtml(q)}”.</div>`;
+                const page = await api('/products/search?size=10&q=' + encodeURIComponent(searchQuery));
+                let hits = (page && page.content) ? page.content : [];
+                if (activeSearchCategory !== 'ALL') {
+                    const filterUpper = activeSearchCategory.toUpperCase();
+                    hits = hits.filter(w => {
+                        const m = (w.movementType || '').toUpperCase();
+                        const n = (w.name || '').toUpperCase();
+                        const c = (w.categoryName || '').toUpperCase();
+                        if (filterUpper === 'AUTOMATIC') return m === 'AUTOMATIC' || n.includes('AUTOMATIC');
+                        if (filterUpper === 'CHRONOGRAPH') return n.includes('CHRONO') || c.includes('CHRONO');
+                        if (filterUpper === 'DIVER') return n.includes('DIVER') || n.includes('DIVE') || c.includes('DIVE');
+                        if (filterUpper === 'DRESS') return n.includes('DRESS') || n.includes('LUNE') || c.includes('DRESS') || Number(w.caseDiameterMm || 40) <= 40;
+                        return true;
+                    });
+                }
+                if (!hits.length) {
+                    searchResults.innerHTML = `<div class="col-12 small text-muted">No watches matched “${escapeHtml(q || activeSearchCategory)}”.</div>`;
                     return;
                 }
-                searchResults.innerHTML = page.content.map(w => `
+                searchResults.innerHTML = hits.slice(0, 6).map(w => `
                   <div class="col-md-6">
                     <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug)}" class="tc-search-hit">
                       <img src="${escapeHtml(resolveWatchImage(w))}" alt="${escapeHtml(w.name || '')}" onerror="this.onerror=null;this.src='${FALLBACK_WATCH_IMG}';">
@@ -721,7 +940,7 @@
                     </a>
                   </div>`).join('') + `
                   <div class="col-12 pt-1">
-                    <a href="/pages/search.html?q=${encodeURIComponent(q)}" class="small text-uppercase fw-semibold">View all ${page.totalElements} results for “${escapeHtml(q)}” &rarr;</a>
+                    <a href="/pages/search.html?q=${encodeURIComponent(searchQuery)}" class="small text-uppercase fw-semibold">View all ${hits.length} results &rarr;</a>
                   </div>`;
             } catch (err) {
                 searchResults.innerHTML = `<div class="col-12 small text-danger">${escapeHtml(err.message)}</div>`;
@@ -1212,7 +1431,33 @@
                 ? `Included ${escapeHtml(t.taxLabel || 'GST')} (${t.taxRatePercent !== undefined ? t.taxRatePercent : 18}%)`
                 : `${escapeHtml(t.taxLabel || 'GST')} (${t.taxRatePercent !== undefined ? t.taxRatePercent : 18}%)`;
 
+            const isGiftBoxChecked = localStorage.getItem('tc_gift_box') === 'true';
+            const engravingSaved = localStorage.getItem('tc_custom_engraving') || '';
+
             footEl.innerHTML = `
+              <!-- Complimentary Gift Packaging & Bespoke Engraving Toggle -->
+              <div class="tc-bag-gift-section">
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="tcBagGiftBoxToggle"
+                         ${isGiftBoxChecked ? 'checked' : ''}
+                         onchange="TC.toggleGiftBox(this.checked)">
+                  <label class="form-check-label small fw-medium" for="tcBagGiftBoxToggle">Complimentary Maison Gift Packaging</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="tcBagEngravingToggle"
+                         ${engravingSaved ? 'checked' : ''}
+                         onchange="TC.toggleEngravingSection(this.checked)">
+                  <label class="form-check-label small fw-medium" for="tcBagEngravingToggle">Bespoke Caseback Engraving / Note</label>
+                </div>
+                <div id="tcBagEngravingInputWrap" style="${engravingSaved ? 'display:block;' : 'display:none;'}">
+                  <input type="text" maxlength="36" class="tc-bag-engraving-input" id="tcBagEngravingText"
+                         placeholder="Up to 36 chars (e.g. 'To Father, With Love 2026')"
+                         value="${escapeHtml(engravingSaved)}"
+                         oninput="TC.saveEngravingText(this.value)">
+                  <span class="text-muted d-block mt-1" style="font-size:10px;">Complimentary artisan hand-engraving or handwritten gift card.</span>
+                </div>
+              </div>
+
               <div class="tc-eyebrow mb-2" style="font-size:9.5px;">Order Summary</div>
               <div class="tc-drawer-summary-rows small tc-price">
                 <div class="d-flex justify-content-between text-muted">
@@ -1461,6 +1706,7 @@
         updateHeaderBadges();
         renderCompareDock();
         initScrollAnimations();
+        refreshZoom(document);
 
         if (user) {
             api('/wishlist').then(list => {
@@ -2184,6 +2430,14 @@
         drawerRemoveItem,
         recordRecentlyViewed,
         getRecentlyViewed,
+        clearRecentlyViewed,
+        renderRecentlyViewedStrip,
+        toggleLumeView,
+        setWristSize,
+        setSearchFilter,
+        toggleGiftBox,
+        toggleEngravingSection,
+        saveEngravingText,
         quickAddToCart,
         quickAddToWishlist,
         getEditorialLabel,
@@ -2191,6 +2445,7 @@
         updateHeaderBadges,
         mountChrome,
         initScrollAnimations,
+        refreshZoom,
         mountGoogleAuthButton,
         getMaxCodAmount,
         isOrderCodEligible,

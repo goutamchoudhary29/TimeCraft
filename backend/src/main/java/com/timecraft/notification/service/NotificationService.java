@@ -188,33 +188,33 @@ public class NotificationService {
     }
 
     @Transactional
-    public void notifyOrderConfirmed(Order order) {
-        createNotification(order.getUser(), "ORDER_CONFIRMED",
-                "Order " + order.getOrderNumber() + " confirmed",
-                "Your order of ₹" + order.getGrandTotal() + " (" + order.getPaymentMethod() + ") has been confirmed. Your tax invoice has been emailed.",
-                "/pages/order-details.html?order=" + order.getOrderNumber());
+public void notifyOrderConfirmed(Order order) {
+    createNotification(order.getUser(), "ORDER_CONFIRMED",
+            "Order " + order.getOrderNumber() + " confirmed",
+            "Your order of ₹" + order.getGrandTotal() + " (" + order.getPaymentMethod() + ") has been confirmed. Your tax invoice has been emailed.",
+            "/pages/order-details.html?order=" + order.getOrderNumber());
 
-        String link = properties.frontendBaseUrl() + "/pages/order-details.html?order=" + order.getOrderNumber();
-        String invoiceHtml = invoicePdfService.buildHtmlInvoice(order, link, properties.frontendBaseUrl());
-        byte[] pdfBytes = null;
-        try {
-            pdfBytes = invoicePdfService.generateInvoice(order);
-        } catch (Exception ex) {
-            log.warn("Could not generate PDF invoice attachment for order {}: {}", order.getOrderNumber(), ex.getMessage());
-        }
-        String pdfFilename = "TimeCraft-Invoice-" + order.getOrderNumber() + ".pdf";
-        if (properties.mail().logLinks()) {
-            log.info("[DEV MAIL] Order Invoice email prepared for {} (Order {}, Total ₹{}, PDF {} bytes)",
-                    order.getCustomerEmail(), order.getOrderNumber(), order.getGrandTotal(),
-                    pdfBytes != null ? pdfBytes.length : 0);
-        }
-        Resource inlineGif = resolveOrderConfirmedGif();
-        dispatchEmailWithAttachment(order.getUser(), order.getCustomerEmail(),
-                "TimeCraft Tax Invoice & Order Confirmation · " + order.getOrderNumber(),
-                "ORDER_INVOICE_CONFIRMATION", invoiceHtml, "ORDER", order.getId(),
-                pdfFilename, pdfBytes, "application/pdf",
-                "orderConfirmedGif", inlineGif, "image/gif");
+    String trackOrderUrl = "https://timecraft-zc9s.onrender.com/";
+    String invoiceHtml = invoicePdfService.buildHtmlInvoice(order, trackOrderUrl, properties.frontendBaseUrl());
+    byte[] pdfBytes = null;
+    try {
+        pdfBytes = invoicePdfService.generateInvoice(order);
+    } catch (Exception ex) {
+        log.warn("Could not generate PDF invoice attachment for order {}: {}", order.getOrderNumber(), ex.getMessage());
     }
+    String pdfFilename = "TimeCraft-Invoice-" + order.getOrderNumber() + ".pdf";
+    if (properties.mail().logLinks()) {
+        log.info("[DEV MAIL] Order Invoice email prepared for {} (Order {}, Total ₹{}, PDF {} bytes)",
+                order.getCustomerEmail(), order.getOrderNumber(), order.getGrandTotal(),
+                pdfBytes != null ? pdfBytes.length : 0);
+    }
+    Resource inlineGif = resolveOrderConfirmedGif();
+    dispatchEmailWithAttachment(order.getUser(), order.getCustomerEmail(),
+            "TimeCraft Tax Invoice & Order Confirmation · " + order.getOrderNumber(),
+            "ORDER_INVOICE_CONFIRMATION", invoiceHtml, "ORDER", order.getId(),
+            pdfFilename, pdfBytes, "application/pdf",
+            "orderConfirmedGif", inlineGif, "image/gif");
+}
 
     private Resource resolveOrderConfirmedGif() {
         ClassPathResource cp = new ClassPathResource("static/images/order-confirmed.gif");

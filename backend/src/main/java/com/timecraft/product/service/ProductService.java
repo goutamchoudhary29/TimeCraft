@@ -11,6 +11,7 @@ import com.timecraft.common.util.SlugUtils;
 import com.timecraft.delivery.service.DeliveryEstimationService;
 import com.timecraft.exception.BusinessException;
 import com.timecraft.exception.ResourceNotFoundException;
+import com.timecraft.inventory.entity.InventoryTransactionType;
 import com.timecraft.inventory.service.InventoryService;
 import com.timecraft.product.dto.ProductDtos.AttributeDto;
 import com.timecraft.product.dto.ProductDtos.AttributeInput;
@@ -128,11 +129,68 @@ public class ProductService {
     @Transactional(readOnly = true)
     public PageResponse<ProductSummaryDto> searchAdmin(String search, ProductStatus status,
                                                        Long brandId, Long categoryId, Pageable pageable) {
+        return searchAdmin(search, status, brandId, categoryId, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummaryDto> searchAdmin(String search, ProductStatus status,
+                                                       Long brandId, Long categoryId, String stockFilter, Pageable pageable) {
         String q = search != null && !search.isBlank() ? search.trim() : null;
+        if (stockFilter != null && !stockFilter.isBlank() && !"ALL".equalsIgnoreCase(stockFilter)) {
+            var allAdmin = productRepository.searchAdmin(q, status, brandId, categoryId, Pageable.unpaged())
+                    .stream()
+                    .map(this::toSummary)
+                    .filter(p -> {
+                        int st = p.totalAvailableStock();
+                        return switch (stockFilter.toUpperCase(Locale.ROOT)) {
+                            case "LOW_STOCK" -> st > 0 && st <= 5;
+                            case "OUT_OF_STOCK" -> st <= 0;
+                            case "IN_STOCK" -> st > 5;
+                            default -> true;
+                        };
+                    })
+                    .toList();
+            int start = (int) pageable.getOffset();
+            int end = Math.min(start + pageable.getPageSize(), allAdmin.size());
+            List<ProductSummaryDto> paged = start <= end ? allAdmin.subList(start, end) : List.of();
+            org.springframework.data.domain.Page<ProductSummaryDto> resultPage =
+                    new org.springframework.data.domain.PageImpl<>(paged, pageable, allAdmin.size());
+            return PageResponse.of(resultPage, java.util.function.Function.identity());
+        }
         return PageResponse.of(
                 productRepository.searchAdmin(q, status, brandId, categoryId, pageable),
                 this::toSummary
         );
+    }
+
+    @CacheEvict(value = {"productDetails", "homeContent"}, allEntries = true)
+    @Transactional
+    public void quickRestock(Long productId, int amount) {
+        if (amount <= 0) return;
+        Product product = requireProduct(productId);
+        List<ProductVariant> variants = variantRepository.findByProductIdAndDeletedFalseOrderByDisplayOrderAsc(productId);
+        ProductVariant targetVariant = variants.stream().filter(ProductVariant::isActive).findFirst()
+                .orElseGet(() -> !variants.isEmpty() ? variants.get(0) : null);
+        if (targetVariant == null) {
+            String sku = product.getSku();
+            targetVariant = variantRepository.save(ProductVariant.builder()
+                    .product(product)
+                    .sku(sku + "-STD")
+                    .name("Standard")
+                    .dialColor(product.getDialColor())
+                    .strapMaterial(product.getStrapMaterial())
+                    .displayOrder(0)
+                    .active(true)
+                    .build());
+            product.getVariants().add(targetVariant);
+        }
+        inventoryService.adjustStock(new InventoryService.InventoryAdjustmentRequest(
+                targetVariant.getId(),
+                InventoryTransactionType.STOCK_IN,
+                amount,
+                5,
+                "Admin quick restock +" + amount
+        ));
     }
 
     @CacheEvict(value = {"productDetails", "homeContent"}, allEntries = true)

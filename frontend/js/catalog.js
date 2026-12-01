@@ -297,6 +297,7 @@
                     gridEl.className = (mode === 'brand') ? 'tc-product-grid' : 'tc-product-grid tc-catalog-grid';
                     gridEl.innerHTML = data.content.map(p => TC.renderWatchCard(p, { bare: true })).join('');
                     TC.initScrollAnimations();
+                    if (TC.refreshZoom) TC.refreshZoom(gridEl);
                 }
                 if (pagerEl) renderPagination(pagerEl, data, loadPage);
             } catch (err) {

@@ -20,6 +20,7 @@
     <div id="compareHost"></div>
 </main>
 <div id="tcFooter"></div>
+<script src="/js/zoom.js"></script>
 <script src="/js/app.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
@@ -46,9 +47,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <tbody>
                   ${row('Timepiece', w => `
                     <div class="text-center" style="min-width:190px;">
-                      <img src="${TC.escapeHtml(TC.resolveWatchImage(w))}" alt="${TC.escapeHtml(w.name || '')}"
-                           onerror="this.onerror=null;this.src='${TC.FALLBACK_WATCH_IMG}';"
-                           style="width:110px;height:135px;object-fit:cover;border:1px solid #E5E2DC;">
+                      <div class="tc-compare-preview-frame" style="width:110px;height:135px;">
+                        <img src="${TC.escapeHtml(TC.resolveWatchImage(w))}" alt="${TC.escapeHtml(w.name || '')}"
+                             data-tc-zoom-img data-zoom-toggle="false"
+                             onerror="this.onerror=null;this.src='${TC.FALLBACK_WATCH_IMG}';">
+                      </div>
                       <div class="tc-eyebrow mt-2">${TC.escapeHtml(w.brandName)}</div>
                       <a href="/pages/product-details.html?slug=${encodeURIComponent(w.slug)}" class="tc-serif fs-5 d-block">${TC.escapeHtml(w.name)}</a>
                       <button type="button" class="btn-tc-secondary btn-sm mt-2" onclick="TC.toggleCompare(${w.id});location.reload();">Remove</button>
@@ -65,6 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </tbody>
               </table>
             </div>`;
+            if (TC.refreshZoom) TC.refreshZoom(host);
         } catch (err) {
             host.innerHTML = `<div class="alert alert-danger rounded-0">${TC.escapeHtml(err.message)}</div>`;
         }

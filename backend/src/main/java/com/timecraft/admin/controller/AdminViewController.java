@@ -260,6 +260,7 @@ public class AdminViewController {
             @RequestParam(required = false) ProductStatus status,
             @RequestParam(required = false) Long brandId,
             @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String stockFilter,
             @RequestParam(defaultValue = "0") int page,
             Model model
     ) {
@@ -268,12 +269,26 @@ public class AdminViewController {
         model.addAttribute("status", status);
         model.addAttribute("brandId", brandId);
         model.addAttribute("categoryId", categoryId);
+        model.addAttribute("stockFilter", stockFilter);
         model.addAttribute("brands", brandService.listAllAdmin());
         model.addAttribute("categories", categoryService.listAllAdmin());
         model.addAttribute("statuses", ProductStatus.values());
-        model.addAttribute("products", productService.searchAdmin(search, status, brandId, categoryId,
+        model.addAttribute("products", productService.searchAdmin(search, status, brandId, categoryId, stockFilter,
                 PageRequest.of(Math.max(0, page), 15, Sort.by(Sort.Direction.DESC, "createdAt"))));
         return "admin/products";
+    }
+
+    @PostMapping("/products/{id}/quick-restock")
+    public String quickRestockProduct(@PathVariable Long id,
+                                      @RequestParam(defaultValue = "5") int amount,
+                                      RedirectAttributes ra) {
+        try {
+            productService.quickRestock(id, amount);
+            ra.addFlashAttribute("successMessage", "Restocked +" + amount + " units for timepiece #" + id);
+        } catch (Exception ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/products";
     }
 
     @GetMapping("/products/new")

@@ -32,7 +32,15 @@
                                 <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${status == s}"></option>
                             </select>
                         </div>
-                        <div class="col-6 col-lg-3 d-flex gap-2">
+                        <div class="col-6 col-lg-2">
+                            <select name="stockFilter" class="form-select">
+                                <option value="" th:selected="${stockFilter == null || stockFilter == ''}">All Stock</option>
+                                <option value="IN_STOCK" th:selected="${stockFilter == 'IN_STOCK'}">In Stock (&gt;5)</option>
+                                <option value="LOW_STOCK" th:selected="${stockFilter == 'LOW_STOCK'}">Low Stock (1–5)</option>
+                                <option value="OUT_OF_STOCK" th:selected="${stockFilter == 'OUT_OF_STOCK'}">Out of Stock (0)</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-auto ms-auto d-flex gap-2">
                             <button type="submit" class="btn-tc">Filter</button>
                             <a href="/admin/products/new" class="btn-tc text-decoration-none">+ Add Watch</a>
                         </div>
@@ -57,7 +65,9 @@
                         <tr th:each="p : ${products.content}">
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <img th:src="${p.primaryImageUrl}" alt="" class="tc-admin-thumb">
+                                    <img th:src="${p.primaryImageUrl}" alt="" class="tc-admin-thumb"
+                                         onerror="this.onerror=null;this.src='/images/watch-placeholder.svg';"
+                                         style="width:44px;height:44px;object-fit:cover;border:1px solid #E5E1D8;border-radius:2px;background:#FAF8F5;">
                                     <div style="min-width:140px;">
                                         <div class="fw-semibold" th:text="${p.name}">Watch</div>
                                         <div class="text-muted small" th:text="${p.brandName} + ' · ' + ${p.categoryName}">Brand</div>
@@ -70,7 +80,17 @@
                                 <div class="fw-semibold">₹<span th:text="${p.sellingPrice}">0</span></div>
                                 <div th:if="${p.discountPercent > 0}" class="text-muted small text-decoration-line-through">₹<span th:text="${p.regularPrice}">0</span></div>
                             </td>
-                            <td class="text-end num" th:text="${p.totalAvailableStock}">0</td>
+                            <td class="text-end num">
+                                <div class="d-inline-flex align-items-center gap-1 justify-content-end">
+                                    <span th:if="${p.totalAvailableStock > 5}" class="tc-stock-badge-in" th:text="${p.totalAvailableStock}">10</span>
+                                    <span th:if="${p.totalAvailableStock > 0 && p.totalAvailableStock <= 5}" class="tc-stock-badge-low" th:text="${p.totalAvailableStock}">3</span>
+                                    <span th:if="${p.totalAvailableStock <= 0}" class="tc-stock-badge-out">0 (Out)</span>
+                                    <form th:action="@{'/admin/products/' + ${p.id} + '/quick-restock'}" method="post" class="d-inline">
+                                        <input type="hidden" name="amount" value="5">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Quick Restock +5 Units" style="font-size:10px;line-height:1.2;">+5</button>
+                                    </form>
+                                </div>
+                            </td>
                             <td><span class="badge-tc" th:text="${p.status}">ACTIVE</span></td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">

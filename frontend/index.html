@@ -110,16 +110,16 @@
 
                 <div class="tc-hero-specs-strip tc-stagger-4">
                     <div>
-                        <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);font-size:9.5px;">Provenance</div>
-                        <div class="small" style="color:rgba(248,246,241,0.86);">100% Serial-Verified Authorised Maisons</div>
+                        <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);font-size:9.5px;">Certified Authentic</div>
+                        <div class="small" style="color:rgba(248,246,241,0.86);">100% Manufacture Guarantee &amp; Serial Ledger</div>
                     </div>
                     <div>
-                        <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);font-size:9.5px;">Chronometry</div>
-                        <div class="small" style="color:rgba(248,246,241,0.86);">Regulated Across Five Positions</div>
+                        <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);font-size:9.5px;">5-Year Maison Warranty</div>
+                        <div class="small" style="color:rgba(248,246,241,0.86);">Bench Certified &amp; Regulated Across 5 Positions</div>
                     </div>
                     <div>
-                        <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);font-size:9.5px;">Insured Custody</div>
-                        <div class="small" style="color:rgba(248,246,241,0.86);">Vault Transit &amp; Concierge COD up to ₹5L</div>
+                        <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);font-size:9.5px;">Insured Delivery</div>
+                        <div class="small" style="color:rgba(248,246,241,0.86);">Complimentary Armoured Transit Above ₹10,000</div>
                     </div>
                 </div>
             </div>
@@ -579,7 +579,22 @@
     </div>
 </section>
 
+<!-- 9. RECENTLY VIEWED TIMEPIECES -->
+<section id="tcRecentlyViewedSection" class="tc-section py-5 d-none" style="background:#FAF8F5;border-top:1px solid var(--tc-border);">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <div class="tc-eyebrow">Personal Horological Dossier</div>
+                <h2 class="tc-section-heading mb-0">Recently Viewed Timepieces</h2>
+            </div>
+            <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none" onclick="TC.clearRecentlyViewed()">Clear Archive</button>
+        </div>
+        <div class="tc-recent-scroller d-flex gap-3 overflow-auto pb-3" id="tcRecentScroller"></div>
+    </div>
+</section>
+
 <div id="tcFooter"></div>
+<script src="/js/zoom.js"></script>
 <script src="/js/app.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
@@ -619,6 +634,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         host.innerHTML = list.map(w => TC.renderWatchCard(w, { bare: true })).join('');
         TC.initScrollAnimations();
+        if (TC.refreshZoom) TC.refreshZoom(host);
     }
 
     function applyCollectorVault(tierKey) {
@@ -751,6 +767,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (portraitEl) {
             portraitEl.src = item.fallbackImg;
         }
+        if (TC.refreshZoom && portraitEl) TC.refreshZoom(portraitEl.parentElement);
     }
 
     document.querySelectorAll('#ambassadorTabs .tc-ambassador-tab').forEach(btn => {
@@ -789,6 +806,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             .sort((a, b) => Number(b.sellingPrice || 0) - Number(a.sellingPrice || 0))
             .slice(0, 4);
         renderGrid(document.getElementById('indianGrid'), indianList);
+
+        // 5. Populate Personal Horological Dossier (Recently Viewed)
+        TC.renderRecentlyViewedStrip('tcRecentScroller');
     } catch (err) {
         console.error('Homepage load error:', err);
         const cHost = document.getElementById('collectorVaultGrid');

@@ -12,22 +12,24 @@
      Display Serif  : Cormorant Garamond / Instrument Serif
      Editorial Sans : Plus Jakarta Sans / DM Sans
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
 
 :root {
-    --tc-alabaster: #F7F5F0;
-    --tc-offwhite: #F7F5F0;
+    --tc-alabaster: #FAF8F5;
+    --tc-offwhite: #FAF8F5;
     --tc-stone: #EFECE4;
-    --tc-pearl: #F2EFE9;
-    --tc-obsidian: #141414;
-    --tc-charcoal: #141414;
-    --tc-ink-soft: #3D3A35;
-    --tc-muted: #66625B;
-    --tc-border: #E4E0D7;
-    --tc-border-strong: #CFC9BC;
-    --tc-gold: #A68446;
-    --tc-gold-light: #D8BE8B;
-    --tc-gold-soft: rgba(166, 132, 70, 0.11);
+    --tc-pearl: #F2EFE8;
+    --tc-obsidian: #0D0F12;
+    --tc-charcoal: #1A1A1A;
+    --tc-ink-soft: #2D2D2D;
+    --tc-muted: #6B6861;
+    --tc-border: #E5E1D8;
+    --tc-border-strong: #CEC7B8;
+    --tc-gold: #C5A059;
+    --tc-gold-light: #DFC28C;
+    --tc-gold-soft: rgba(197, 160, 89, 0.12);
+    --tc-champagne: #C5A059;
+    --tc-champagne-light: #E8D4AE;
     --tc-danger: #8E3030;
     --tc-success: #215738;
     --tc-ease-out: cubic-bezier(0.19, 1, 0.22, 1);
@@ -46,8 +48,8 @@ html {
 
 body {
     background-color: var(--tc-alabaster);
-    color: var(--tc-obsidian);
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--tc-charcoal);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 15px;
     font-weight: 400;
     line-height: 1.65;
@@ -708,10 +710,13 @@ a:hover {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    transition: border-color 0.25s ease;
+    border-radius: 2px;
+    transition: transform 0.35s var(--tc-ease-editorial), box-shadow 0.35s var(--tc-ease-editorial), border-color 0.35s ease;
 }
 .tc-watch-card:hover {
-    border-color: var(--tc-obsidian);
+    transform: translateY(-5px);
+    box-shadow: 0 18px 40px rgba(197, 160, 89, 0.16), 0 4px 12px rgba(13, 15, 18, 0.05);
+    border-color: rgba(197, 160, 89, 0.45);
 }
 
 .tc-watch-media {
@@ -723,16 +728,191 @@ a:hover {
     border-bottom: 1px solid var(--tc-border);
     flex-shrink: 0;
 }
-.tc-watch-media img {
+.tc-watch-media img,
+.tc-watch-media .tc-card-img-primary,
+#pdpMainImage {
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center;
     display: block;
-    transition: transform 0.65s var(--tc-ease-out);
+    transform: scale(1);
+    transform-origin: center center;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
 }
-.tc-watch-card:hover .tc-watch-media img {
-    transform: scale(1.03);
+
+.tc-watch-media:not(.tc-zoom-container):hover .tc-card-img-primary,
+.tc-watch-media:not(.tc-zoom-container):hover #pdpMainImage {
+    transform: scale(1.12);
+}
+
+/* Reusable Cursor-Following Image Zoom Component (TCZoom) */
+.tc-zoom-container {
+    overflow: hidden !important;
+    touch-action: pan-y;
+}
+.tc-zoom-container.is-zoomed {
+    cursor: zoom-in;
+}
+.tc-zoom-container.is-full-zoom {
+    cursor: zoom-out;
+}
+.tc-zoom-img {
+    display: block;
+    transform-origin: center center;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+.tc-zoom-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 6;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(197, 160, 89, 0.42);
+    background: rgba(250, 248, 245, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--tc-obsidian);
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.78;
+    box-shadow: 0 4px 12px rgba(13, 15, 18, 0.12);
+    transition: opacity 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease, color 0.22s ease;
+}
+.tc-zoom-container:hover .tc-zoom-toggle,
+.tc-zoom-toggle:focus-visible,
+.tc-zoom-toggle.is-full-zoom {
+    opacity: 1;
+}
+.tc-zoom-toggle:hover {
+    border-color: var(--tc-gold);
+    background: #FFFFFF;
+    transform: scale(1.06);
+}
+.tc-zoom-toggle.is-full-zoom {
+    background: var(--tc-obsidian);
+    border-color: var(--tc-gold);
+    color: var(--tc-gold-light);
+    box-shadow: 0 6px 16px rgba(13, 15, 18, 0.24);
+}
+
+.tc-compare-preview-frame {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    border: 1px solid #E5E2DC;
+    background: var(--tc-pearl);
+    vertical-align: middle;
+}
+.tc-compare-preview-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Frosted-Glass Hover Action Bar */
+.tc-card-frosted-bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    background: rgba(250, 248, 245, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(197, 160, 89, 0.38);
+    border-radius: 2px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    box-shadow: 0 8px 24px rgba(13, 15, 18, 0.12);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.28s var(--tc-ease-editorial), transform 0.28s var(--tc-ease-editorial);
+    z-index: 5;
+}
+.tc-watch-card:hover .tc-card-frosted-bar {
+    opacity: 1;
+    transform: translateY(0);
+}
+.tc-card-quickview-btn {
+    flex: 1 1 auto;
+    background: transparent;
+    border: none;
+    color: var(--tc-obsidian);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 6px 2px;
+    text-align: center;
+    transition: color 0.2s ease;
+}
+.tc-card-quickview-btn:hover {
+    color: var(--tc-gold);
+}
+.tc-card-pill-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(197, 160, 89, 0.25);
+    background: #FFFFFF;
+    color: var(--tc-charcoal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+.tc-card-pill-btn svg {
+    width: 13px;
+    height: 13px;
+}
+.tc-card-pill-btn:hover,
+.tc-card-pill-btn.active {
+    background: var(--tc-obsidian);
+    color: #FFFFFF;
+    border-color: var(--tc-obsidian);
+}
+.tc-card-pill-btn.active-gold {
+    background: var(--tc-gold);
+    color: #FFFFFF;
+    border-color: var(--tc-gold);
+}
+
+.tc-stock-pill-instock {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #215738;
+    background: rgba(33, 87, 56, 0.07);
+    border: 1px solid rgba(33, 87, 56, 0.2);
+    padding: 2px 7px;
+    border-radius: 1px;
+}
+.tc-stock-pill-instock::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #215738;
+    display: inline-block;
 }
 
 /* Editorial Horological Classification Badge */
@@ -1067,7 +1247,10 @@ a:hover {
     display: block;
     transition: opacity 0.42s ease, transform 0.85s var(--tc-ease-out);
 }
-.tc-celebrity-frame:hover img {
+.tc-celebrity-frame > div {
+    z-index: 4;
+}
+.tc-celebrity-frame:not(.tc-zoom-container):hover img {
     transform: scale(1.03);
 }
 
@@ -3395,6 +3578,7 @@ a:hover {
     .tc-reveal,
     .tc-stagger-1, .tc-stagger-2, .tc-stagger-3, .tc-stagger-4,
     .tc-watch-media img,
+    .tc-zoom-img,
     .tc-celebrity-frame img,
     .tc-hero-watch-svg,
     .tc-order-journey-banner,
@@ -3409,4 +3593,271 @@ a:hover {
         opacity: 1 !important;
         transform: none !important;
     }
+}
+
+/* ==========================================================================
+   26. ULTRA-LUXURY STOREFRONT INTERACTIVE FLOWS & VISUALIZERS
+   ========================================================================== */
+
+/* Lume (Day / Night Glow) Toggle */
+.tc-lume-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tc-charcoal);
+    background: #FFFFFF;
+    border: 1px solid var(--tc-border);
+    padding: 6px 14px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin-top: 10px;
+}
+.tc-lume-toggle-btn:hover {
+    border-color: var(--tc-gold);
+    color: var(--tc-gold);
+}
+.tc-lume-toggle-btn.is-active {
+    background: #0D0F12;
+    color: #48FFBD;
+    border-color: #48FFBD;
+    box-shadow: 0 0 14px rgba(72, 255, 189, 0.35);
+}
+.tc-watch-media.is-lume {
+    background: #080A0C !important;
+    border-color: rgba(72, 255, 189, 0.4) !important;
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.95), 0 0 20px rgba(72, 255, 189, 0.2);
+    transition: all 0.4s ease;
+}
+.tc-watch-media.is-lume img {
+    filter: drop-shadow(0 0 16px rgba(72, 255, 189, 0.85)) drop-shadow(0 0 32px rgba(72, 255, 189, 0.45)) contrast(1.2) brightness(0.9);
+    transition: filter 0.4s ease;
+}
+
+/* Case Size Visualizer */
+.tc-case-visualizer-box {
+    background: #FAF8F5;
+    border: 1px solid var(--tc-border);
+    border-radius: 2px;
+    padding: 14px;
+    margin-top: 16px;
+}
+.tc-wrist-preview-stage {
+    position: relative;
+    background: #0D0F12;
+    border-radius: 3px;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin: 10px 0;
+    border: 1px solid rgba(197, 160, 89, 0.2);
+}
+.tc-wrist-band {
+    position: absolute;
+    width: 100%;
+    height: 38px;
+    background: linear-gradient(90deg, #1A1D20 0%, #2E343A 50%, #1A1D20 100%);
+    border-top: 1px dashed rgba(255, 255, 255, 0.15);
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+}
+.tc-wrist-dial {
+    position: relative;
+    z-index: 2;
+    border-radius: 50%;
+    background: radial-gradient(circle, #252A30 0%, #0D0F12 100%);
+    border: 2px solid var(--tc-gold);
+    box-shadow: 0 0 16px rgba(197, 160, 89, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.35s var(--tc-ease-editorial), height 0.35s var(--tc-ease-editorial);
+}
+.tc-wrist-dial::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tc-gold);
+    box-shadow: 0 0 6px var(--tc-gold);
+}
+.tc-size-pill {
+    font-size: 11px !important;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    padding: 3px 10px !important;
+    border-radius: 1px !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Instant Live Search Quick Filter Pills */
+.tc-search-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--tc-border);
+}
+.tc-search-pill {
+    background: #FFFFFF;
+    border: 1px solid var(--tc-border);
+    color: var(--tc-charcoal);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.tc-search-pill:hover {
+    border-color: var(--tc-gold);
+    color: var(--tc-gold);
+}
+.tc-search-pill.active {
+    background: var(--tc-obsidian);
+    color: #FFFFFF;
+    border-color: var(--tc-obsidian);
+}
+
+/* Slide-Over Bag Gift Packaging & Bespoke Engraving */
+.tc-bag-gift-section {
+    background: #FAF8F5;
+    border: 1px solid var(--tc-border);
+    border-radius: 2px;
+    padding: 14px;
+    margin: 14px 0;
+}
+.tc-bag-gift-section .form-check-input:checked {
+    background-color: var(--tc-gold);
+    border-color: var(--tc-gold);
+}
+.tc-bag-engraving-input {
+    font-size: 12px;
+    border: 1px solid var(--tc-border);
+    border-radius: 1px;
+    background: #FFFFFF;
+    padding: 6px 10px;
+    width: 100%;
+    margin-top: 6px;
+}
+.tc-bag-engraving-input:focus {
+    border-color: var(--tc-gold);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.18);
+}
+
+/* Recently Viewed Timepieces Horizontal Strip */
+.tc-recent-scroller {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 12px;
+    -webkit-overflow-scrolling: touch;
+}
+.tc-recent-scroller::-webkit-scrollbar {
+    height: 4px;
+}
+.tc-recent-scroller::-webkit-scrollbar-track {
+    background: #EFECE4;
+}
+.tc-recent-scroller::-webkit-scrollbar-thumb {
+    background: var(--tc-gold);
+}
+.tc-recent-card {
+    flex: 0 0 220px;
+    scroll-snap-align: start;
+    background: #FFFFFF;
+    border: 1px solid var(--tc-border);
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    transition: transform 0.3s var(--tc-ease-editorial), box-shadow 0.3s ease;
+}
+.tc-recent-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(197, 160, 89, 0.15);
+    border-color: var(--tc-gold);
+}
+.tc-recent-media {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 160px;
+    overflow: hidden;
+    background: var(--tc-pearl);
+    margin-bottom: 10px;
+}
+.tc-recent-card img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    background: var(--tc-pearl);
+    margin-bottom: 10px;
+}
+.tc-recent-card .tc-recent-media img {
+    height: 100%;
+    margin-bottom: 0;
+}
+
+/* Out of Stock pill for watch cards */
+.tc-stock-pill-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tc-danger);
+    background: rgba(142, 48, 48, 0.08);
+    border: 1px solid rgba(142, 48, 48, 0.25);
+    padding: 2px 7px;
+    border-radius: 1px;
+}
+.tc-stock-pill-out::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--tc-danger);
+    display: inline-block;
+}
+
+/* Admin Catalog Stock Level Badges */
+.tc-stock-badge-in {
+    background: rgba(33, 87, 56, 0.1);
+    color: #215738;
+    border: 1px solid rgba(33, 87, 56, 0.3);
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.tc-stock-badge-low {
+    background: rgba(197, 160, 89, 0.15);
+    color: #8C6A23;
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.tc-stock-badge-out {
+    background: rgba(142, 48, 48, 0.1);
+    color: #8E3030;
+    border: 1px solid rgba(142, 48, 48, 0.3);
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
 }
