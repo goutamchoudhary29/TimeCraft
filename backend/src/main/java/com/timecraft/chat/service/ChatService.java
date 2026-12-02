@@ -47,6 +47,8 @@ public class ChatService {
             - Quote prices in INR (₹) when relevant, and never invent fake order statuses or unverified discounts.
             """;
 
+    private final String groqApiKey;
+    private final String groqModel;
     private final String geminiApiKey;
     private final String geminiModel;
     private final String openaiApiKey;
@@ -54,14 +56,31 @@ public class ChatService {
     private final RestClient restClient;
 
     public ChatService(
+            @Value("${timecraft.ai.groq-api-key:}") String groqApiKey,
+            @Value("${timecraft.ai.groq-model:openai/gpt-oss-20b}") String groqModel,
             @Value("${timecraft.ai.gemini-api-key:}") String geminiApiKey,
             @Value("${timecraft.ai.gemini-model:gemini-2.5-flash}") String geminiModel,
             @Value("${timecraft.ai.openai-api-key:}") String openaiApiKey,
             @Value("${timecraft.ai.openai-model:gpt-4o-mini}") String openaiModel
     ) {
-        this.geminiApiKey = sanitizeKey(geminiApiKey);
+        String cleanGroq = sanitizeKey(groqApiKey);
+        String cleanGemini = sanitizeKey(geminiApiKey);
+        String cleanOpenAi = sanitizeKey(openaiApiKey);
+
+        // Auto-detect Groq keys (gsk_...) even if placed in OPENAI_API_KEY or GEMINI_API_KEY
+        if (cleanGroq.isEmpty() && cleanOpenAi.startsWith("gsk_")) {
+            cleanGroq = cleanOpenAi;
+            cleanOpenAi = "";
+        } else if (cleanGroq.isEmpty() && cleanGemini.startsWith("gsk_")) {
+            cleanGroq = cleanGemini;
+            cleanGemini = "";
+        }
+
+        this.groqApiKey = cleanGroq;
+        this.groqModel = (groqModel != null && !groqModel.isBlank()) ? groqModel.trim() : "openai/gpt-oss-20b";
+        this.geminiApiKey = cleanGemini;
         this.geminiModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim() : "gemini-2.5-flash";
-        this.openaiApiKey = sanitizeKey(openaiApiKey);
+        this.openaiApiKey = cleanOpenAi;
         this.openaiModel = (openaiModel != null && !openaiModel.isBlank()) ? openaiModel.trim() : "gpt-4o-mini";
 
         SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
@@ -94,6 +113,26 @@ public class ChatService {
 
         List<ChatMessage> sanitizedHistory = sanitizeHistory(request.history());
 
+        if (!groqApiKey.isEmpty()) {
+            try {
+                String text = callOpenAiCompatible(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        groqApiKey,
+                        groqModel,
+                        userMessage,
+                        sanitizedHistory
+                );
+                if (text != null && !text.isBlank()) {
+                    return new ChatResponse(text.trim(), "groq", false);
+                }
+            } catch (RestClientResponseException ex) {
+                log.warn("Groq concierge request failed: HTTP {} {} - body={}",
+                        ex.getStatusCode(), ex.getStatusText(), ex.getResponseBodyAsString());
+            } catch (Exception ex) {
+                log.warn("Groq concierge request failed: {}", ex.getMessage());
+            }
+        }
+
         if (!geminiApiKey.isEmpty()) {
             try {
                 String text = callGemini(userMessage, sanitizedHistory);
@@ -101,7 +140,8 @@ public class ChatService {
                     return new ChatResponse(text.trim(), "gemini", false);
                 }
             } catch (RestClientResponseException ex) {
-                log.warn("Gemini concierge request failed: HTTP {} {}", ex.getStatusCode(), ex.getStatusText());
+                log.warn("Gemini concierge request failed: HTTP {} {} - body={}",
+                        ex.getStatusCode(), ex.getStatusText(), ex.getResponseBodyAsString());
             } catch (Exception ex) {
                 log.warn("Gemini concierge request failed: {}", ex.getMessage());
             }
@@ -114,7 +154,8 @@ public class ChatService {
                     return new ChatResponse(text.trim(), "openai", false);
                 }
             } catch (RestClientResponseException ex) {
-                log.warn("OpenAI concierge request failed: HTTP {} {}", ex.getStatusCode(), ex.getStatusText());
+                log.warn("OpenAI concierge request failed: HTTP {} {} - body={}",
+                        ex.getStatusCode(), ex.getStatusText(), ex.getResponseBodyAsString());
             } catch (Exception ex) {
                 log.warn("OpenAI concierge request failed: {}", ex.getMessage());
             }
@@ -124,7 +165,11 @@ public class ChatService {
     }
 
     private String callGemini(String userMessage, List<ChatMessage> history) {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/" + geminiModel + ":generateContent";
+        boolean isVertexExpressKey = geminiApiKey.startsWith("AQ.");
+        String url = isVertexExpressKey
+                ? ("https://aiplatform.googleapis.com/v1/publishers/google/models/" + geminiModel + ":generateContent?key="
+                + java.net.URLEncoder.encode(geminiApiKey, java.nio.charset.StandardCharsets.UTF_8))
+                : ("https://generativelanguage.googleapis.com/v1beta/models/" + geminiModel + ":generateContent");
 
         List<Map<String, Object>> contents = new ArrayList<>();
         for (ChatMessage msg : history) {
@@ -140,18 +185,23 @@ public class ChatService {
         ));
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("system_instruction", Map.of("parts", List.of(Map.of("text", SYSTEM_PROMPT))));
+        body.put(isVertexExpressKey ? "systemInstruction" : "system_instruction",
+                Map.of("parts", List.of(Map.of("text", SYSTEM_PROMPT))));
         body.put("contents", contents);
         body.put("generationConfig", Map.of(
                 "temperature", 0.6,
                 "maxOutputTokens", 450
         ));
 
-        JsonNode resp = restClient.post()
+        RestClient.RequestBodySpec spec = restClient.post()
                 .uri(url)
                 .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON)
-                .header("x-goog-api-key", geminiApiKey)
+                .accept(MediaType.APPLICATION_JSON);
+        if (!isVertexExpressKey) {
+            spec = spec.header("x-goog-api-key", geminiApiKey);
+        }
+
+        JsonNode resp = spec
                 .body(body)
                 .retrieve()
                 .body(JsonNode.class);
@@ -175,8 +225,17 @@ public class ChatService {
     }
 
     private String callOpenAi(String userMessage, List<ChatMessage> history) {
-        String url = "https://api.openai.com/v1/chat/completions";
+        return callOpenAiCompatible(
+                "https://api.openai.com/v1/chat/completions",
+                openaiApiKey,
+                openaiModel,
+                userMessage,
+                history
+        );
+    }
 
+    private String callOpenAiCompatible(String url, String apiKey, String model,
+                                        String userMessage, List<ChatMessage> history) {
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
         for (ChatMessage msg : history) {
@@ -186,16 +245,19 @@ public class ChatService {
         messages.add(Map.of("role", "user", "content", userMessage));
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", openaiModel);
+        body.put("model", model);
         body.put("messages", messages);
         body.put("temperature", 0.6);
-        body.put("max_tokens", 450);
+        body.put("max_tokens", 700);
+        if (model != null && (model.contains("gpt-oss") || model.contains("qwen3"))) {
+            body.put("reasoning_effort", "low");
+        }
 
         JsonNode resp = restClient.post()
                 .uri(url)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .header("Authorization", "Bearer " + openaiApiKey)
+                .header("Authorization", "Bearer " + apiKey)
                 .body(body)
                 .retrieve()
                 .body(JsonNode.class);

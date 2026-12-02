@@ -62,8 +62,10 @@
             letter-spacing: 0.16em;
             text-transform: uppercase;
             color: var(--tc-alabaster);
+            background: #111317;
             border: 1px solid rgba(248, 246, 241, 0.34);
             border-radius: 1px;
+            cursor: pointer;
             transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
         }
         .tc-hero-outline-light:hover {
@@ -106,6 +108,9 @@
                 <div class="d-flex flex-wrap gap-3 tc-stagger-4">
                     <a href="#hauteHorlogerieSection" class="btn-tc-gold">Explore Haute Horlogerie</a>
                     <a href="/pages/brands.html" class="tc-hero-outline-light">Partner Maisons</a>
+                    <button type="button" class="tc-hero-outline-light" onclick="window.TCCinematicIntro ? window.TCCinematicIntro.replay() : (window.TCIntro && window.TCIntro.replay())">
+                        &#9654; 3D Film
+                    </button>
                 </div>
 
                 <div class="tc-hero-specs-strip tc-stagger-4">
@@ -675,12 +680,28 @@
 </section>
 
 <div id="tcFooter"></div>
+<script src="/js/cinematic-3d-intro.js"></script>
 <script src="/js/zoom.js"></script>
 <script src="/js/app.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     // 1. Immediately synchronize hero mechanical watch to exact live Asia/Kolkata (IST) time
     TC.initHorologicalClock({ timeZone: 'Asia/Kolkata' });
+
+    // 1b. Subtle GPU-composited scroll parallax on Hero Watch Stage (disabled under reduced motion)
+    const heroWatchStage = document.querySelector('.tc-hero-watch-stage');
+    if (heroWatchStage && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        let heroTicking = false;
+        window.addEventListener('scroll', () => {
+            if (heroTicking) return;
+            heroTicking = true;
+            window.requestAnimationFrame(() => {
+                const y = Math.min(window.scrollY || 0, 520);
+                heroWatchStage.style.transform = `translate3d(0, ${(y * 0.06).toFixed(1)}px, 0)`;
+                heroTicking = false;
+            });
+        }, { passive: true });
+    }
 
     // 2. Lazy-activate Calibre Engineering SVG motion only while visible in viewport
     const calibreStage = document.getElementById('tcCalibreStage');

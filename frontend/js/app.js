@@ -436,6 +436,13 @@
                 method: 'POST',
                 body: { variantId: Number(variantId), quantity: Number(quantity) }
             });
+            const bagTrigger = document.querySelector('.tc-bag-trigger');
+            if (bagTrigger) {
+                bagTrigger.classList.remove('is-pulsing');
+                void bagTrigger.offsetWidth;
+                bagTrigger.classList.add('is-pulsing');
+                setTimeout(() => bagTrigger.classList.remove('is-pulsing'), 520);
+            }
             toast('Added timepiece to your bag');
             updateHeaderBadges(cart);
             if (openDrawer) openBagDrawer(cart);
@@ -470,6 +477,10 @@
             setWishlistProductIds(ids);
             document.querySelectorAll(`[data-wish-btn="${pid}"]`).forEach(btn => {
                 btn.classList.toggle('active', ids.includes(pid));
+                btn.classList.remove('is-popping');
+                void btn.offsetWidth;
+                btn.classList.add('is-popping');
+                setTimeout(() => btn.classList.remove('is-popping'), 400);
             });
         } catch (err) {
             toast(err.message, 'error');
@@ -663,11 +674,19 @@
                   <span class="tc-price fw-semibold fs-6 text-dark">${formatInr(p.sellingPrice)}</span>
                   ${!outOfStock ? '<span class="tc-stock-pill-instock mt-1">In Stock</span>' : '<span class="tc-stock-pill-out mt-1">Out of Stock</span>'}
                 </div>
-                <button type="button" class="tc-card-add-btn"
-                        ${outOfStock ? 'disabled' : ''}
-                        onclick="${p.defaultVariantId ? `TC.quickAddToCart(${p.defaultVariantId}, 1, true)` : `window.location.href='/pages/product-details.html?slug=${encodeURIComponent(p.slug || p.id)}'`}">
-                  ${outOfStock ? 'Unavailable' : 'Add to Bag'}
-                </button>
+                <div class="tc-card-bag-slot"
+                     data-tc-card-bag
+                     data-variant-id="${p.defaultVariantId ? Number(p.defaultVariantId) : ''}"
+                     data-product-id="${p.id ? Number(p.id) : ''}"
+                     data-product-slug="${escapeHtml(p.slug || p.id || '')}"
+                     data-out-of-stock="${outOfStock ? '1' : '0'}">
+                  ${renderCardBagControl({
+                      variantId: p.defaultVariantId ? Number(p.defaultVariantId) : 0,
+                      productId: p.id ? Number(p.id) : 0,
+                      slug: p.slug || p.id || '',
+                      outOfStock
+                  })}
+                </div>
               </div>
             </div>
           </article>`;
@@ -1124,6 +1143,96 @@
     const inFlightItems = new Set();
     const removingItems = new Set();
     const confirmRemoveItemIds = new Set();
+    const addingVariants = new Set();
+
+    function findCartItemForCard(variantId, productId) {
+        const activeCart = viewCartState || serverCartSnapshot;
+        if (!activeCart || !Array.isArray(activeCart.items)) return null;
+        const vid = Number(variantId || 0);
+        const pid = Number(productId || 0);
+        if (vid > 0) {
+            const byVar = activeCart.items.find(it => Number(it.variantId) === vid && !removingItems.has(Number(it.id)));
+            if (byVar) return byVar;
+        }
+        if (pid > 0) {
+            return activeCart.items.find(it => Number(it.productId) === pid && !removingItems.has(Number(it.id))) || null;
+        }
+        return null;
+    }
+
+    function renderCardBagControl({ variantId, productId, slug, outOfStock }) {
+        if (outOfStock) {
+            return `<button type="button" class="tc-card-add-btn" disabled>Unavailable</button>`;
+        }
+        const vid = Number(variantId || 0);
+        const pid = Number(productId || 0);
+        const item = findCartItemForCard(vid, pid);
+        const qty = item ? Number(item.quantity || 0) : 0;
+
+        if (qty >= 1 && item) {
+            const maxQty = getItemMaxAllowed(item);
+            const atMax = qty >= maxQty;
+            const isSyncing = inFlightItems.has(Number(item.id)) || pendingItemQty.has(Number(item.id));
+            const targetVarId = vid || Number(item.variantId || 0);
+            return `
+              <div class="tc-card-qty-stepper ${isSyncing ? 'is-syncing' : ''}" role="group" aria-label="Bag quantity">
+                <button type="button" class="tc-card-qty-btn" aria-label="Decrease quantity"
+                        onclick="TC.cardStepQuantity(${targetVarId}, -1, ${pid})">&minus;</button>
+                <span class="tc-card-qty-val tc-num" aria-live="polite">${qty}</span>
+                <button type="button" class="tc-card-qty-btn" aria-label="Increase quantity"
+                        ${atMax ? 'disabled title="Maximum available stock reached"' : ''}
+                        onclick="TC.cardStepQuantity(${targetVarId}, 1, ${pid})">+</button>
+              </div>`;
+        }
+
+        const isAdding = vid > 0 && addingVariants.has(vid);
+        if (vid > 0) {
+            return `<button type="button" class="tc-card-add-btn ${isAdding ? 'is-adding' : ''}" ${isAdding ? 'disabled' : ''} onclick="TC.cardAddToBag(${vid}, ${pid})">${isAdding ? 'Adding…' : 'Add to Bag'}</button>`;
+        }
+        return `<button type="button" class="tc-card-add-btn" onclick="window.location.href='/pages/product-details.html?slug=${encodeURIComponent(slug || pid || '')}'">Add to Bag</button>`;
+    }
+
+    function syncAllCardBagSteppers() {
+        const slots = document.querySelectorAll('[data-tc-card-bag]');
+        if (!slots.length) return;
+        slots.forEach(slot => {
+            const variantId = Number(slot.getAttribute('data-variant-id') || 0);
+            const productId = Number(slot.getAttribute('data-product-id') || 0);
+            const slug = slot.getAttribute('data-product-slug') || '';
+            const outOfStock = slot.getAttribute('data-out-of-stock') === '1';
+            slot.innerHTML = renderCardBagControl({ variantId, productId, slug, outOfStock });
+        });
+    }
+
+    async function cardAddToBag(variantId, productId = 0) {
+        const vid = Number(variantId || 0);
+        if (!vid || addingVariants.has(vid)) return;
+        addingVariants.add(vid);
+        syncAllCardBagSteppers();
+        try {
+            await quickAddToCart(vid, 1, false);
+        } finally {
+            addingVariants.delete(vid);
+            syncAllCardBagSteppers();
+        }
+    }
+
+    function cardStepQuantity(variantId, delta, productId = 0) {
+        const item = findCartItemForCard(variantId, productId);
+        if (!item) {
+            if (Number(delta) > 0 && Number(variantId) > 0) {
+                cardAddToBag(variantId, productId);
+            }
+            return;
+        }
+        const currentQty = Number(item.quantity || 1);
+        const nextQty = currentQty + Number(delta);
+        if (nextQty <= 0) {
+            removeCartItem(item.id);
+            return;
+        }
+        stepCartItemQuantity(item.id, Number(delta));
+    }
 
     function cloneCart(cart) {
         if (!cart) return null;
@@ -1236,6 +1345,7 @@
             source: meta.source || 'local'
         };
         window.dispatchEvent(new CustomEvent('tc:cart-updated', { detail }));
+        syncAllCardBagSteppers();
         if (document.getElementById('tcBagDrawer')?.classList.contains('open')) {
             renderBagDrawer(viewCartState, { skipFetch: true });
         }
@@ -2578,6 +2688,9 @@
         toggleEngravingSection,
         saveEngravingText,
         quickAddToCart,
+        cardAddToBag,
+        cardStepQuantity,
+        syncAllCardBagSteppers,
         quickAddToWishlist,
         getEditorialLabel,
         renderWatchCard,

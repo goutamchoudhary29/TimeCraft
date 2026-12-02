@@ -642,61 +642,40 @@ a:hover {
     }
 }
 
-/* Equal-Width Three-Column Collector's Vault & Catalog Grids */
-.tc-vault-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px 28px;
-    width: 100%;
-    align-items: stretch;
-}
-.tc-vault-grid > * {
-    min-width: 0;
-}
-
-.tc-product-grid {
+/* Equal-Width Four-Column Collector's Vault & Catalog Grids */
+.tc-vault-grid,
+.tc-product-grid,
+.tc-product-grid.tc-catalog-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 28px 24px;
+    gap: 24px 20px;
     width: 100%;
     align-items: stretch;
 }
-.tc-product-grid.tc-catalog-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px 24px;
-}
+.tc-vault-grid > *,
 .tc-product-grid > * {
     min-width: 0;
 }
 
-@media (max-width: 1199.98px) {
-    .tc-vault-grid,
-    .tc-product-grid.tc-catalog-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 26px 22px;
-    }
-    .tc-product-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 24px 20px;
-    }
-}
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
     .tc-vault-grid,
     .tc-product-grid,
     .tc-product-grid.tc-catalog-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px 14px;
+        gap: 22px 18px;
     }
+}
+@media (max-width: 767.98px) {
     .tc-quickview-bar {
         display: none;
     }
 }
-@media (max-width: 479.98px) {
+@media (max-width: 639.98px) {
     .tc-vault-grid,
     .tc-product-grid,
     .tc-product-grid.tc-catalog-grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 20px;
+        gap: 18px;
     }
 }
 
@@ -1026,16 +1005,16 @@ a:hover {
 }
 
 .tc-watch-body {
-    padding: 18px 20px 20px;
+    padding: 15px 16px 16px;
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 14px;
+    gap: 10px;
 }
 .tc-watch-brand {
-    font-size: 10.5px;
+    font-size: 10px;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--tc-gold);
@@ -1046,10 +1025,10 @@ a:hover {
 }
 .tc-watch-title {
     font-family: 'Cormorant Garamond', 'Instrument Serif', Georgia, serif;
-    font-size: 21px;
+    font-size: 19px;
     font-weight: 500;
     line-height: 1.22;
-    margin: 4px 0 4px;
+    margin: 3px 0 3px;
     min-height: 2.44em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1064,40 +1043,53 @@ a:hover {
     color: var(--tc-gold);
 }
 .tc-watch-model-ref {
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--tc-muted);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .tc-watch-meta {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--tc-muted);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 6px;
+    gap: 3px 5px;
     align-items: center;
-    padding-top: 10px;
+    padding-top: 8px;
     border-top: 1px solid rgba(228, 224, 215, 0.8);
 }
 .tc-watch-footer-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding-top: 12px;
+    gap: 8px;
+    padding-top: 10px;
     border-top: 1px solid var(--tc-border);
     margin-top: auto;
     min-width: 0;
+}
+.tc-card-bag-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 108px;
+    height: 34px;
+    flex-shrink: 0;
 }
 .tc-card-add-btn {
     background: var(--tc-obsidian);
     color: var(--tc-alabaster);
     border: 1px solid var(--tc-obsidian);
-    padding: 8px 14px;
+    padding: 0 14px;
+    min-width: 108px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.14em;
@@ -1117,6 +1109,54 @@ a:hover {
     opacity: 0.42;
     cursor: not-allowed;
 }
+.tc-card-add-btn.is-adding {
+    opacity: 0.72;
+}
+.tc-card-qty-stepper {
+    display: inline-grid;
+    grid-template-columns: 32px minmax(42px, 1fr) 32px;
+    align-items: center;
+    min-width: 108px;
+    height: 34px;
+    border: 1px solid var(--tc-obsidian);
+    border-radius: 1px;
+    background: var(--tc-obsidian);
+    color: var(--tc-alabaster);
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+.tc-card-qty-stepper.is-syncing {
+    border-color: var(--tc-gold);
+}
+.tc-card-qty-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--tc-alabaster);
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+.tc-card-qty-btn:hover:not(:disabled) {
+    background: var(--tc-gold);
+    color: #FFFFFF;
+}
+.tc-card-qty-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+.tc-card-qty-val {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--tc-alabaster);
+    user-select: none;
+}
 
 @media (max-width: 767.98px) {
     .tc-watch-body {
@@ -1131,9 +1171,19 @@ a:hover {
         align-items: stretch;
         gap: 8px;
     }
-    .tc-card-add-btn {
+    .tc-card-bag-slot,
+    .tc-card-add-btn,
+    .tc-card-qty-stepper {
         width: 100%;
+        height: 36px;
         text-align: center;
+    }
+    .tc-card-qty-stepper {
+        grid-template-columns: 40px 1fr 40px;
+    }
+    .tc-card-qty-btn {
+        width: 40px;
+        height: 34px;
     }
 }
 
@@ -4356,6 +4406,306 @@ a:hover {
     .tc-anatomy-stage.is-inview .tc-anatomy-sweep,
     .tc-anatomy-hotspot {
         animation: none !important;
+    }
+}
+
+/* ==========================================================================
+   29. CINEMATIC 3D WATCH INTRODUCTION & LUXURY MICRO-INTERACTIONS
+   ========================================================================== */
+html.tc-intro-lock,
+body.tc-intro-lock {
+    overflow: hidden !important;
+}
+
+.tc-intro-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: #0D0F12;
+    color: #F8F6F1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 32px 24px 56px;
+    overflow: hidden;
+    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-intro-stage.is-exiting {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+}
+
+.tc-intro-spotlight {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(197, 160, 89, 0.24) 0%, rgba(197, 160, 89, 0.06) 28%, rgba(13, 15, 18, 0) 62%),
+        radial-gradient(ellipse at 50% 0%, rgba(248, 246, 241, 0.14) 0%, rgba(13, 15, 18, 0) 54%);
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 2.2s cubic-bezier(0.22, 1, 0.36, 1), transform 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+.tc-intro-stage.stage-spotlight .tc-intro-spotlight {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.tc-intro-skip {
+    position: absolute;
+    top: 24px;
+    right: 28px;
+    z-index: 6;
+    background: transparent;
+    border: 1px solid rgba(232, 228, 220, 0.22);
+    color: rgba(248, 246, 241, 0.72);
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border-radius: 1px;
+    cursor: pointer;
+    transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
+}
+.tc-intro-skip:hover {
+    border-color: #C5A059;
+    color: #F8F6F1;
+    background: rgba(197, 160, 89, 0.1);
+}
+
+.tc-intro-phase-badge {
+    position: absolute;
+    top: 28px;
+    left: 28px;
+    z-index: 6;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(223, 194, 140, 0.82);
+    border-left: 2px solid #C5A059;
+    padding-left: 10px;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+}
+
+.tc-intro-canvas-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.tc-intro-stage.stage-watch .tc-intro-canvas-wrap {
+    opacity: 1;
+}
+.tc-intro-canvas-wrap canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+.tc-intro-fallback-emblem {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1px solid rgba(181, 163, 138, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 46px;
+    letter-spacing: 0.16em;
+    color: #B5A38A;
+    margin-bottom: 120px;
+}
+
+.tc-intro-copy {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    max-width: 640px;
+    pointer-events: auto;
+}
+.tc-intro-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: #B5A38A;
+    margin-bottom: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-intro-brand {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2.5rem, 5.2vw, 4.5rem);
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    color: #F8F6F1;
+    margin: 0 0 12px;
+    padding-left: 0.3em;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-intro-rule {
+    width: 72px;
+    height: 1px;
+    margin: 0 auto 14px;
+    background: linear-gradient(90deg, rgba(197, 160, 89, 0) 0%, #C5A059 50%, rgba(197, 160, 89, 0) 100%);
+    transform: scaleX(0);
+    opacity: 0;
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.12s, opacity 0.7s ease 0.12s;
+}
+.tc-intro-stage.stage-brand .tc-intro-rule {
+    transform: scaleX(1);
+    opacity: 1;
+}
+.tc-intro-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(248, 246, 241, 0.08);
+    z-index: 6;
+    overflow: hidden;
+}
+.tc-intro-progress-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(197, 160, 89, 0.35), #C5A059);
+    transform-origin: left center;
+    transform: scaleX(0);
+    animation: tcIntroTimeline 8000ms linear forwards;
+}
+@keyframes tcIntroTimeline {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+.tc-intro-tagline {
+    font-size: clamp(10.5px, 1.3vw, 12.5px);
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: #E8E4DC;
+    margin: 0 0 26px;
+    padding-left: 0.34em;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-intro-actions {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-intro-stage.stage-brand .tc-intro-eyebrow,
+.tc-intro-stage.stage-brand .tc-intro-brand {
+    opacity: 1;
+    transform: translateY(0);
+}
+.tc-intro-stage.stage-tagline .tc-intro-tagline {
+    opacity: 0.88;
+    transform: translateY(0);
+}
+.tc-intro-stage.stage-cta .tc-intro-actions {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.tc-intro-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 34px;
+    background: transparent;
+    color: #F8F6F1;
+    border: 1px solid #C5A059;
+    border-radius: 1px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-intro-cta:hover {
+    background: #C5A059;
+    color: #0D0F12;
+    border-color: #C5A059;
+    transform: translateY(-2px);
+}
+
+/* Micro-interactions: Wishlist Heart Pop & Bag Pulse */
+@keyframes tcHeartPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.26); }
+    100% { transform: scale(1); }
+}
+.tc-card-pill-btn.is-popping,
+.tc-card-pill-btn.active svg {
+    animation: tcHeartPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tcBagPulse {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.06); box-shadow: 0 0 0 4px rgba(181, 163, 138, 0.26); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(181, 163, 138, 0); }
+}
+.tc-bag-trigger.is-pulsing {
+    animation: tcBagPulse 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tc-bag-item-row {
+    transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-bag-item-row.is-removing {
+    opacity: 0;
+    transform: translateX(14px);
+}
+
+/* Smooth Editorial Scroll Reveals */
+.tc-reveal-up {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tc-reveal-up.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (max-width: 575.98px) {
+    .tc-intro-stage {
+        padding: 24px 16px 38px;
+    }
+    .tc-intro-skip {
+        top: 16px;
+        right: 16px;
+        padding: 6px 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tc-intro-stage,
+    .tc-intro-spotlight,
+    .tc-intro-canvas-wrap,
+    .tc-intro-eyebrow,
+    .tc-intro-brand,
+    .tc-intro-tagline,
+    .tc-intro-actions,
+    .tc-reveal-up,
+    .tc-bag-trigger.is-pulsing,
+    .tc-card-pill-btn.is-popping {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
     }
 }
 
