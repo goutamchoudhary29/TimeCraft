@@ -18,6 +18,7 @@
         <a href="/pages/return-request.html" class="btn-tc-secondary">Returns &amp; Refunds</a>
     </div>
     <div id="ordersHost" class="vstack gap-3"></div>
+    <div id="ordersPagination" class="d-flex justify-content-center gap-2 mt-4"></div>
 </main>
 <div id="tcFooter"></div>
 <script src="/js/app.js"></script>
@@ -29,27 +30,60 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
     const host = document.getElementById('ordersHost');
-    try {
-        const page = await TC.api('/orders?size=25');
-        if (!page.content || !page.content.length) {
-            host.innerHTML = `<div class="tc-panel text-center py-5"><h2 class="tc-serif fs-3">You have not placed any orders yet</h2><a href="/pages/shop.html" class="btn-tc-primary mt-2">Explore Watches</a></div>`;
-            return;
+    const pager = document.getElementById('ordersPagination');
+    let isLoadingOrders = false;
+
+    async function loadOrders(pageNum = 0) {
+        if (isLoadingOrders) return;
+        isLoadingOrders = true;
+        host.setAttribute('aria-busy', 'true');
+        host.innerHTML = TC.renderListSkeletons(4);
+        if (pager) pager.innerHTML = '';
+
+        try {
+            const page = await TC.api(`/orders?page=${Math.max(0, pageNum)}&size=20`, { timeoutMs: 10000 });
+            if (!page || !page.content || !page.content.length) {
+                host.innerHTML = `<div class="tc-panel text-center py-5"><h2 class="tc-serif fs-3">You have not placed any orders yet</h2><a href="/pages/shop.html" class="btn-tc-primary mt-2">Explore Watches</a></div>`;
+                return;
+            }
+            host.innerHTML = page.content.map(o => `
+                <div class="tc-panel d-flex flex-wrap justify-content-between align-items-center gap-3">
+                  <div>
+                    <div class="small text-muted tc-num">Placed ${new Date(o.placedAt).toLocaleString()}</div>
+                    <div class="fs-5 tc-serif fw-semibold tc-num">${TC.escapeHtml(o.orderNumber)}</div>
+                    <div class="small">Status: <strong>${TC.escapeHtml(o.status)}</strong> · Payment: <strong>${TC.escapeHtml(o.paymentStatus)}</strong> · ${o.itemCount} item(s)</div>
+                  </div>
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="tc-price fs-5 fw-semibold">${TC.formatInr(o.grandTotal)}</div>
+                    <a href="/pages/order-details.html?order=${encodeURIComponent(o.orderNumber)}" class="btn-tc-secondary">Inspect Order</a>
+                  </div>
+                </div>`).join('');
+
+            if (pager && page.totalPages > 1) {
+                let btns = '';
+                for (let i = 0; i < page.totalPages; i++) {
+                    const cls = i === page.page ? 'btn-tc-primary' : 'btn-tc-secondary';
+                    btns += `<button type="button" class="${cls} py-1 px-3 tc-num" data-order-page="${i}">${i + 1}</button>`;
+                }
+                pager.innerHTML = btns;
+                pager.querySelectorAll('button[data-order-page]').forEach(btn => {
+                    btn.addEventListener('click', () => loadOrders(Number(btn.dataset.orderPage)));
+                });
+            }
+        } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+                host.innerHTML = `<div class="tc-panel text-center py-5"><h2 class="tc-serif fs-3">Session Expired</h2><p class="text-muted small mb-3">Please sign in again to access your Order Archive.</p><a href="/pages/login.html?next=/pages/orders.html" class="btn-tc-primary">Sign In</a></div>`;
+            } else {
+                host.innerHTML = `<div class="alert alert-danger rounded-0 d-flex justify-content-between align-items-center gap-2"><span>${TC.escapeHtml((err && err.message) || 'Unable to load orders.')}</span><button type="button" class="btn-tc-secondary py-1 px-3" id="retryOrdersBtn">Retry</button></div>`;
+                document.getElementById('retryOrdersBtn')?.addEventListener('click', () => loadOrders(pageNum));
+            }
+        } finally {
+            isLoadingOrders = false;
+            host.removeAttribute('aria-busy');
         }
-        host.innerHTML = page.content.map(o => `
-            <div class="tc-panel d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div>
-                <div class="small text-muted tc-num">Placed ${new Date(o.placedAt).toLocaleString()}</div>
-                <div class="fs-5 tc-serif fw-semibold tc-num">${TC.escapeHtml(o.orderNumber)}</div>
-                <div class="small">Status: <strong>${TC.escapeHtml(o.status)}</strong> · Payment: <strong>${TC.escapeHtml(o.paymentStatus)}</strong> · ${o.itemCount} item(s)</div>
-              </div>
-              <div class="d-flex align-items-center gap-3">
-                <div class="tc-price fs-5 fw-semibold">${TC.formatInr(o.grandTotal)}</div>
-                <a href="/pages/order-details.html?order=${encodeURIComponent(o.orderNumber)}" class="btn-tc-secondary">Inspect Order</a>
-              </div>
-            </div>`).join('');
-    } catch (err) {
-        host.innerHTML = `<div class="alert alert-danger rounded-0">${TC.escapeHtml(err.message)}</div>`;
     }
+
+    await loadOrders(0);
 });
 </script>
 </body>

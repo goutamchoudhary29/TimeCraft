@@ -98,8 +98,75 @@
                         <input type="number" name="initialStock" value="10" class="form-control">
                     </div>
                     <div class="col-12" th:if="${product == null}">
-                        <label class="form-label small">Primary Image URL</label>
-                        <input type="url" name="primaryImageUrl" class="form-control" placeholder="https://images.unsplash.com/...">
+                        <label class="form-label small">Primary Image URL (Cloudinary or HTTPS)</label>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <input type="url" id="tcPrimaryImageUrl" name="primaryImageUrl" class="form-control flex-grow-1" style="min-width:240px;"
+                                   placeholder="https://res.cloudinary.com/.../image/upload/f_auto,q_auto/...">
+                            <input type="file" id="tcPrimaryImageFile" accept="image/jpeg,image/png,image/webp" class="d-none">
+                            <button type="button" id="tcUploadCloudBtn" class="btn-tc-outline text-nowrap">Upload to Cloudinary</button>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mt-2">
+                            <img id="tcPrimaryImagePreview" src="/images/watch-placeholder.svg" alt="Preview" loading="lazy" decoding="async"
+                                 onerror="this.onerror=null;this.src='/images/watch-placeholder.svg';"
+                                 style="width:52px;height:62px;object-fit:cover;border:1px solid #E5E2DC;border-radius:2px;background:#FAF8F5;">
+                            <span id="tcUploadCloudStatus" class="small text-muted">Upload a JPEG/PNG/WebP file directly to Cloudinary or paste a URL.</span>
+                        </div>
+                        <script>
+                            (function () {
+                                const fileInput = document.getElementById('tcPrimaryImageFile');
+                                const urlInput = document.getElementById('tcPrimaryImageUrl');
+                                const btn = document.getElementById('tcUploadCloudBtn');
+                                const preview = document.getElementById('tcPrimaryImagePreview');
+                                const statusEl = document.getElementById('tcUploadCloudStatus');
+                                if (!btn || !fileInput || !urlInput) return;
+
+                                urlInput.addEventListener('input', () => {
+                                    if (preview && urlInput.value.trim()) preview.src = urlInput.value.trim();
+                                });
+                                btn.addEventListener('click', () => fileInput.click());
+                                fileInput.addEventListener('change', async () => {
+                                    const file = fileInput.files && fileInput.files[0];
+                                    if (!file) return;
+                                    const fd = new FormData();
+                                    fd.append('file', file);
+                                    fd.append('folder', 'watches');
+                                    const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+                                    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content') || 'X-XSRF-TOKEN';
+                                    const headers = { 'Accept': 'application/json' };
+                                    if (csrfToken) headers[csrfHeader] = csrfToken;
+
+                                    btn.disabled = true;
+                                    btn.textContent = 'Uploading…';
+                                    statusEl.textContent = 'Uploading image to Cloudinary…';
+                                    const controller = new AbortController();
+                                    const timer = setTimeout(() => controller.abort(), 20000);
+                                    try {
+                                        const res = await fetch('/api/v1/admin/upload-image', {
+                                            method: 'POST',
+                                            credentials: 'same-origin',
+                                            headers,
+                                            body: fd,
+                                            signal: controller.signal
+                                        });
+                                        const data = await res.json().catch(() => ({}));
+                                        if (!res.ok) throw new Error(data.message || ('Upload failed (' + res.status + ')'));
+                                        const secureUrl = data.secure_url || data.url || '';
+                                        urlInput.value = secureUrl;
+                                        if (preview && secureUrl) preview.src = secureUrl;
+                                        statusEl.textContent = 'Uploaded to Cloudinary successfully.';
+                                    } catch (err) {
+                                        statusEl.textContent = (err && err.name === 'AbortError')
+                                            ? 'Upload timed out — please retry.'
+                                            : (err.message || 'Cloudinary upload failed.');
+                                    } finally {
+                                        clearTimeout(timer);
+                                        btn.disabled = false;
+                                        btn.textContent = 'Upload to Cloudinary';
+                                        fileInput.value = '';
+                                    }
+                                });
+                            })();
+                        </script>
                     </div>
                     <div class="col-12">
                         <label class="form-label small">Short Editorial Summary</label>

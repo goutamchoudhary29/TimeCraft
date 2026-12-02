@@ -67,6 +67,29 @@
         localStorage.removeItem(STORAGE_KEYS.WISHLIST_IDS);
     }
 
+    const DEFAULT_API_TIMEOUT_MS = 10000;
+    const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+    const API_CACHE_PREFIX = 'tc_api_cache::';
+
+    function getCachedApi(path, ttlMs = CATALOG_CACHE_TTL_MS) {
+        try {
+            const raw = sessionStorage.getItem(API_CACHE_PREFIX + path);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed.ts !== 'number') return null;
+            if ((Date.now() - parsed.ts) > ttlMs) return null;
+            return parsed.data;
+        } catch {
+            return null;
+        }
+    }
+
+    function setCachedApi(path, data) {
+        try {
+            sessionStorage.setItem(API_CACHE_PREFIX + path, JSON.stringify({ ts: Date.now(), data }));
+        } catch {}
+    }
+
     async function api(path, options = {}, retried = false) {
         const headers = Object.assign({ 'Accept': 'application/json' }, options.headers || {});
         if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
@@ -77,14 +100,34 @@
         const guestToken = localStorage.getItem(STORAGE_KEYS.GUEST);
         if (guestToken) headers['X-Guest-Token'] = guestToken;
 
-        const res = await fetch('/api/v1' + path, {
-            method: options.method || 'GET',
-            headers,
-            credentials: 'same-origin',
-            body: options.body && !(options.body instanceof FormData) && typeof options.body !== 'string'
-                ? JSON.stringify(options.body)
-                : options.body
-        });
+        const timeoutMs = typeof options.timeoutMs === 'number' ? options.timeoutMs : DEFAULT_API_TIMEOUT_MS;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timerId = controller && timeoutMs > 0
+            ? setTimeout(() => controller.abort(), timeoutMs)
+            : null;
+
+        let res;
+        try {
+            res = await fetch('/api/v1' + path, {
+                method: options.method || 'GET',
+                headers,
+                credentials: 'same-origin',
+                signal: controller ? controller.signal : undefined,
+                body: options.body && !(options.body instanceof FormData) && typeof options.body !== 'string'
+                    ? JSON.stringify(options.body)
+                    : options.body
+            });
+        } catch (fetchErr) {
+            if (fetchErr && fetchErr.name === 'AbortError') {
+                const timeoutErr = new Error('Request timed out — please try again.');
+                timeoutErr.status = 408;
+                timeoutErr.isTimeout = true;
+                throw timeoutErr;
+            }
+            throw fetchErr;
+        } finally {
+            if (timerId) clearTimeout(timerId);
+        }
 
         const returnedGuest = res.headers.get('X-Guest-Token');
         if (returnedGuest) localStorage.setItem(STORAGE_KEYS.GUEST, returnedGuest);
@@ -114,13 +157,77 @@
         return data;
     }
 
+    async function apiCached(path, opts = {}) {
+        const ttlMs = typeof opts.ttlMs === 'number' ? opts.ttlMs : CATALOG_CACHE_TTL_MS;
+        const cached = getCachedApi(path, ttlMs);
+        if (cached !== null) {
+            if (opts.revalidate !== false) {
+                api(path, { timeoutMs: opts.timeoutMs || DEFAULT_API_TIMEOUT_MS })
+                    .then(fresh => {
+                        if (fresh !== null && fresh !== undefined) {
+                            setCachedApi(path, fresh);
+                            if (typeof opts.onFresh === 'function') {
+                                try { opts.onFresh(fresh); } catch {}
+                            }
+                        }
+                    })
+                    .catch(() => {});
+            }
+            return cached;
+        }
+        const fresh = await api(path, { timeoutMs: opts.timeoutMs || DEFAULT_API_TIMEOUT_MS });
+        if (fresh !== null && fresh !== undefined) {
+            setCachedApi(path, fresh);
+        }
+        return fresh;
+    }
+
+    function renderWatchSkeletons(count = 4, opts = {}) {
+        const bare = opts.bare !== false;
+        const card = `
+          <div class="tc-skeleton-card" aria-hidden="true">
+            <div class="tc-skeleton tc-skeleton-media"></div>
+            <div class="tc-skeleton-body">
+              <div class="tc-skeleton tc-skeleton-line" style="width:42%;height:10px;"></div>
+              <div class="tc-skeleton tc-skeleton-line" style="width:82%;height:18px;"></div>
+              <div class="tc-skeleton tc-skeleton-line" style="width:58%;height:11px;"></div>
+              <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+                <div class="tc-skeleton tc-skeleton-line mb-0" style="width:36%;height:16px;"></div>
+                <div class="tc-skeleton tc-skeleton-line mb-0" style="width:34%;height:30px;"></div>
+              </div>
+            </div>
+          </div>`;
+        return Array.from({ length: count }, () => (bare ? card : `<div class="col-sm-6 col-lg-3">${card}</div>`)).join('');
+    }
+
+    function renderListSkeletons(count = 4) {
+        const row = `
+          <div class="tc-panel tc-skeleton-row" aria-hidden="true">
+            <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+              <div style="flex:1;min-width:200px;">
+                <div class="tc-skeleton tc-skeleton-line" style="width:32%;height:10px;"></div>
+                <div class="tc-skeleton tc-skeleton-line" style="width:48%;height:18px;"></div>
+                <div class="tc-skeleton tc-skeleton-line mb-0" style="width:64%;height:12px;"></div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <div class="tc-skeleton tc-skeleton-line mb-0" style="width:88px;height:20px;"></div>
+                <div class="tc-skeleton tc-skeleton-line mb-0" style="width:110px;height:36px;"></div>
+              </div>
+            </div>
+          </div>`;
+        return Array.from({ length: count }, () => row).join('');
+    }
+
     async function tryRefreshToken() {
         const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timerId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         try {
             const res = await fetch('/api/v1/auth/refresh', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 credentials: 'same-origin',
+                signal: controller ? controller.signal : undefined,
                 body: JSON.stringify({ refreshToken })
             });
             if (!res.ok) {
@@ -132,6 +239,8 @@
         } catch {
             clearAuthSession();
             return false;
+        } finally {
+            if (timerId) clearTimeout(timerId);
         }
     }
 
@@ -457,6 +566,9 @@
         if (!url || typeof url !== 'string') return FALLBACK_WATCH_IMG;
         let clean = url.trim();
         if (!clean) return FALLBACK_WATCH_IMG;
+        if (clean.includes('res.cloudinary.com') && clean.includes('/image/upload/') && !clean.includes('/image/upload/f_auto')) {
+            return clean.replace('/image/upload/', '/image/upload/f_auto,q_auto/');
+        }
         if (clean.startsWith('assets/')) return '/' + clean.replace(/^assets\//, 'images/');
         if (clean.startsWith('/assets/')) return clean.replace(/^\/assets\//, '/images/');
         if (clean.startsWith('images/')) return '/' + clean;
@@ -832,6 +944,25 @@
         } else {
             ensureZoomLoaded();
         }
+    }
+
+    let conciergeScriptRequested = false;
+    function ensureConciergeLoaded() {
+        if (window.TCConcierge) {
+            if (typeof window.TCConcierge.mount === 'function') {
+                window.TCConcierge.mount();
+            }
+            return;
+        }
+        if (conciergeScriptRequested || document.querySelector('script[src*="/js/concierge-chat.js"]')) {
+            conciergeScriptRequested = true;
+            return;
+        }
+        conciergeScriptRequested = true;
+        const s = document.createElement('script');
+        s.src = '/js/concierge-chat.js';
+        s.async = true;
+        document.head.appendChild(s);
     }
 
     function ensureGlobalOverlays() {
@@ -1707,6 +1838,7 @@
         renderCompareDock();
         initScrollAnimations();
         refreshZoom(document);
+        ensureConciergeLoaded();
 
         if (user) {
             api('/wishlist').then(list => {
@@ -2401,6 +2533,9 @@
 
     window.TC = {
         api,
+        apiCached,
+        renderWatchSkeletons,
+        renderListSkeletons,
         formatInr,
         escapeHtml,
         getUser,

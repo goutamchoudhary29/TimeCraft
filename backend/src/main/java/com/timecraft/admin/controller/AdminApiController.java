@@ -49,6 +49,7 @@ import com.timecraft.product.dto.ProductDtos.ProductUpsertRequest;
 import com.timecraft.product.dto.ProductDtos.VariantDto;
 import com.timecraft.product.dto.ProductDtos.VariantUpsertRequest;
 import com.timecraft.product.entity.ProductStatus;
+import com.timecraft.product.service.CloudinaryService;
 import com.timecraft.product.service.ProductService;
 import com.timecraft.report.service.ReportService;
 import com.timecraft.report.service.ReportService.DashboardOverview;
@@ -94,6 +95,7 @@ public class AdminApiController {
 
     private final ReportService reportService;
     private final ProductService productService;
+    private final CloudinaryService cloudinaryService;
     private final BrandService brandService;
     private final CategoryService categoryService;
     private final InventoryService inventoryService;
@@ -173,6 +175,31 @@ public class AdminApiController {
     public MessageResponse deleteVariant(@PathVariable Long productId, @PathVariable Long variantId) {
         productService.deleteVariant(productId, variantId);
         return MessageResponse.of("Variant soft-deleted");
+    }
+
+    @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> uploadImageToCloudinary(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) Long productId,
+            @RequestParam(required = false) String altText,
+            @RequestParam(defaultValue = "false") boolean primary,
+            @RequestParam(defaultValue = "watches") String folder
+    ) {
+        if (productId != null) {
+            ImageDto saved = productService.uploadProductImage(productId, file, altText, null, 0, primary);
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "url", saved.url(),
+                    "secure_url", saved.url(),
+                    "public_id", saved.publicId() != null ? saved.publicId() : "",
+                    "imageId", saved.id()
+            ));
+        }
+        CloudinaryService.UploadResult uploaded = cloudinaryService.upload(file, folder);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "url", uploaded.url(),
+                "secure_url", uploaded.url(),
+                "public_id", uploaded.publicId() != null ? uploaded.publicId() : ""
+        ));
     }
 
     @PostMapping(value = "/products/{productId}/images/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

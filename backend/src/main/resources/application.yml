@@ -71,7 +71,7 @@ spring:
       write-dates-as-timestamps: false
   threads:
     virtual:
-      enabled: true
+      enabled: ${VIRTUAL_THREADS_ENABLED:false}
 
 server:
   port: ${PORT:8080}
@@ -91,6 +91,8 @@ server:
         same-site: strict
   compression:
     enabled: true
+    min-response-size: 1024
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json,image/svg+xml
 
 app:
   frontend-base-url: ${APP_BASE_URL:${FRONTEND_BASE_URL:http://localhost:8080}}
@@ -153,6 +155,11 @@ timecraft:
       merchant-key: ${PAYU_MERCHANT_KEY:}
       merchant-salt: ${PAYU_MERCHANT_SALT:}
       base-url: ${PAYU_BASE_URL:https://secure.payu.in/_payment}
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-2.5-flash}
+    openai-api-key: ${OPENAI_API_KEY:}
+    openai-model: ${OPENAI_MODEL:gpt-4o-mini}
 
 management:
   endpoints:
@@ -229,6 +236,12 @@ spring:
       on-profile: prod
   thymeleaf:
     cache: true
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 7d
+          cache-public: true
 server:
   forward-headers-strategy: native
   servlet:

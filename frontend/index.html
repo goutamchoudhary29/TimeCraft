@@ -284,6 +284,27 @@
     </div>
 </section>
 
+<!-- 1B. COLLECTOR PRIVILEGE & COMPLIMENTARY SHIPPING BANNER -->
+<section class="tc-privilege-banner" aria-label="Collector Privilege Offer">
+    <div class="container">
+        <div class="tc-privilege-inner">
+            <div>
+                <div class="tc-eyebrow mb-1" style="color:#E2C78E;font-size:9.5px;">Collector Privilege &middot; First Acquisition</div>
+                <div class="tc-serif fs-4" style="color:#FAF8F5;line-height:1.25;">
+                    10% Privilege (up to ₹5,000) &middot; Complimentary Insured Delivery Above ₹10,000 &amp; Maison Gift Box
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" id="tcCopyOfferCodeBtn" class="tc-privilege-code-btn" data-code="WELCOME10" aria-label="Copy privilege code WELCOME10">
+                    <span>Code: <strong class="tc-num">WELCOME10</strong></span>
+                    <span class="tc-privilege-copy-pill" id="tcCopyOfferCodeLabel">Copy</span>
+                </button>
+                <a href="/pages/shop.html" class="btn-tc-gold py-2 px-3" style="font-size:10.5px;">Shop Collection &rarr;</a>
+            </div>
+        </div>
+    </div>
+</section>
+
 <!-- 2. AUTHORISED HOROLOGICAL MAISONS -->
 <section class="tc-section">
     <div class="container">
@@ -336,73 +357,133 @@
     </div>
 </section>
 
-<!-- 4. HOROLOGICAL CRAFT & CALIBRE ENGINEERING (Dark Obsidian Section + Lazy Viewport Escapement Motion) -->
+<!-- 4. INSIDE THE TIMEPIECE: INTERACTIVE ANATOMY & CALIBRE ENGINEERING -->
 <section class="tc-section-dark" id="atelierCraftSection">
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-5">
-                <div class="tc-calibre-stage" id="tcCalibreStage">
-                    <svg viewBox="0 0 320 320" role="img" aria-label="Mechanical Gear Train and Coaxial Escapement Illustration">
+                <div class="tc-anatomy-stage" id="tcCalibreStage">
+                    <svg class="tc-anatomy-svg" viewBox="0 0 360 360" role="img" aria-label="Interactive Inside-the-Timepiece Horological Anatomy Diagram">
                         <defs>
+                            <radialGradient id="tcAnatDial" cx="50%" cy="45%" r="58%">
+                                <stop offset="0%" stop-color="#22201C"/>
+                                <stop offset="65%" stop-color="#121317"/>
+                                <stop offset="100%" stop-color="#090A0D"/>
+                            </radialGradient>
                             <linearGradient id="tcBridgeBrass" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#E5CEA0"/>
-                                <stop offset="50%" stop-color="#A68446"/>
-                                <stop offset="100%" stop-color="#6B5126"/>
+                                <stop offset="0%" stop-color="#EAD4A8"/>
+                                <stop offset="50%" stop-color="#C5A059"/>
+                                <stop offset="100%" stop-color="#765827"/>
                             </linearGradient>
                         </defs>
-                        <!-- Movement Mainplate -->
-                        <circle cx="160" cy="160" r="144" fill="#10100F" stroke="url(#tcBridgeBrass)" stroke-opacity="0.45" stroke-width="1.2"/>
-                        <circle cx="160" cy="160" r="134" fill="none" stroke="#C5A060" stroke-opacity="0.2" stroke-dasharray="2 4"/>
+
+                        <!-- Sculpted Case Lugs & Bracelet Endlinks -->
+                        <path d="M124 22 L150 22 L156 66 L120 74 Z" fill="url(#tcBridgeBrass)" opacity="0.88"/>
+                        <path d="M236 22 L210 22 L204 66 L240 74 Z" fill="url(#tcBridgeBrass)" opacity="0.88"/>
+                        <path d="M124 338 L150 338 L156 294 L120 286 Z" fill="url(#tcBridgeBrass)" opacity="0.88"/>
+                        <path d="M236 338 L210 338 L204 294 L240 286 Z" fill="url(#tcBridgeBrass)" opacity="0.88"/>
+
+                        <!-- Fluted Screw-Down Crown at 3 o'clock -->
+                        <rect x="314" y="160" width="16" height="40" rx="3" fill="url(#tcBridgeBrass)"/>
+                        <line x1="319" y1="164" x2="319" y2="196" stroke="#5A421D" stroke-width="1.2"/>
+                        <line x1="325" y1="164" x2="325" y2="196" stroke="#5A421D" stroke-width="1.2"/>
+
+                        <!-- Outer Bezel & Sapphire Chapter Ring -->
+                        <circle cx="180" cy="180" r="138" fill="url(#tcBridgeBrass)"/>
+                        <circle cx="180" cy="180" r="128" fill="url(#tcAnatDial)" stroke="#E5CEA0" stroke-opacity="0.4" stroke-width="1.2"/>
+                        <circle cx="180" cy="180" r="114" fill="none" stroke="#C5A059" stroke-opacity="0.28" stroke-dasharray="2 5"/>
+
+                        <!-- Applied Gold Hour Indices -->
+                        <g transform="translate(180 180)" fill="url(#tcBridgeBrass)">
+                            <rect x="-4.5" y="-118" width="3" height="18"/>
+                            <rect x="1.5" y="-118" width="3" height="18"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(30)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(60)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(90)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(120)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(150)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(210)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(240)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(270)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(300)"/>
+                            <rect x="-1.5" y="-118" width="3" height="14" transform="rotate(330)"/>
+                        </g>
 
                         <!-- Going Barrel Gear (Upper Left) -->
-                        <g transform="translate(116 118)">
+                        <g transform="translate(138 142)">
                             <g class="tc-gear-cw">
-                                <circle r="48" fill="none" stroke="url(#tcBridgeBrass)" stroke-opacity="0.55" stroke-width="6" stroke-dasharray="5 4"/>
-                                <circle r="42" fill="#171614" stroke="#C5A060" stroke-opacity="0.4" stroke-width="1"/>
-                                <line x1="-40" y1="0" x2="40" y2="0" stroke="#A68446" stroke-opacity="0.5" stroke-width="1.5"/>
-                                <line x1="0" y1="-40" x2="0" y2="40" stroke="#A68446" stroke-opacity="0.5" stroke-width="1.5"/>
+                                <circle r="34" fill="none" stroke="url(#tcBridgeBrass)" stroke-opacity="0.55" stroke-width="5" stroke-dasharray="4 3.5"/>
+                                <circle r="28" fill="#15161A" stroke="#C5A059" stroke-opacity="0.35" stroke-width="1"/>
+                                <line x1="-26" y1="0" x2="26" y2="0" stroke="#C5A059" stroke-opacity="0.45" stroke-width="1.2"/>
+                                <line x1="0" y1="-26" x2="0" y2="26" stroke="#C5A059" stroke-opacity="0.45" stroke-width="1.2"/>
                             </g>
-                            <circle r="6" fill="#9E2A3B" stroke="#E5CEA0" stroke-width="1.2"/>
+                            <circle r="4.5" fill="#9E2A3B" stroke="#E5CEA0" stroke-width="1.1"/>
                         </g>
 
-                        <!-- Fourth Wheel (Center Right) -->
-                        <g transform="translate(198 148)">
-                            <g class="tc-gear-ccw">
-                                <circle r="36" fill="none" stroke="#D8BE8B" stroke-opacity="0.6" stroke-width="4.5" stroke-dasharray="4 3.5"/>
-                                <circle r="30" fill="none" stroke="#D8BE8B" stroke-opacity="0.35" stroke-width="1"/>
-                                <line x1="-28" y1="-16" x2="28" y2="16" stroke="#D8BE8B" stroke-opacity="0.45" stroke-width="1.2"/>
-                                <line x1="16" y1="-28" x2="-16" y2="28" stroke="#D8BE8B" stroke-opacity="0.45" stroke-width="1.2"/>
-                            </g>
-                            <circle r="4.5" fill="#9E2A3B" stroke="#E5CEA0" stroke-width="1"/>
-                        </g>
-
-                        <!-- Free-Sprung Balance Assembly (Lower Center) -->
-                        <g transform="translate(152 214)">
+                        <!-- Open-Heart Balance Wheel & Escapement (6 o'clock) -->
+                        <g transform="translate(180 232)">
+                            <circle r="34" fill="#0A0B0E" stroke="#C5A059" stroke-opacity="0.58" stroke-width="1.4"/>
                             <g class="tc-escapement-pulse">
-                                <circle r="38" fill="none" stroke="url(#tcBridgeBrass)" stroke-width="2.2"/>
-                                <circle r="30" fill="none" stroke="#E5CEA0" stroke-opacity="0.35" stroke-width="0.9" stroke-dasharray="6 3"/>
-                                <line x1="-36" y1="0" x2="36" y2="0" stroke="#E5CEA0" stroke-width="1.4"/>
+                                <circle r="24" fill="none" stroke="url(#tcBridgeBrass)" stroke-width="2" stroke-dasharray="8 4"/>
+                                <line x1="-23" y1="0" x2="23" y2="0" stroke="#E5CEA0" stroke-width="1.2"/>
+                                <line x1="0" y1="-23" x2="0" y2="23" stroke="#E5CEA0" stroke-width="1.2"/>
                             </g>
-                            <path d="M-52 0 L52 0" stroke="url(#tcBridgeBrass)" stroke-width="2.6"/>
-                            <circle r="5.5" fill="#9E2A3B" stroke="#E5CEA0" stroke-width="1.2"/>
+                            <line x1="-38" y1="0" x2="38" y2="0" stroke="url(#tcBridgeBrass)" stroke-width="2.2"/>
+                            <circle r="5" fill="#9E2A3B" stroke="#E5CEA0" stroke-width="1.2"/>
+                        </g>
+
+                        <!-- Dauphine Hands & Lume Sweep -->
+                        <g transform="translate(180 180)">
+                            <polygon points="-3.8,14 0,18 3.8,14 1.6,-66 0,-74 -1.6,-66" fill="#FAF8F5" transform="rotate(-48)"/>
+                            <line x1="0" y1="-12" x2="0" y2="-56" stroke="#48FFBD" stroke-width="1.6" stroke-linecap="round" transform="rotate(-48)"/>
+                            <polygon points="-3,16 0,20 3,16 1.2,-94 0,-102 -1.2,-94" fill="#FAF8F5" transform="rotate(56)"/>
+                            <line x1="0" y1="-16" x2="0" y2="-82" stroke="#48FFBD" stroke-width="1.4" stroke-linecap="round" transform="rotate(56)"/>
+                            <g class="tc-anatomy-sweep">
+                                <line x1="0" y1="24" x2="0" y2="-106" stroke="#C5A059" stroke-width="1.3"/>
+                            </g>
+                            <circle r="5.5" fill="url(#tcBridgeBrass)"/>
+                            <circle r="2" fill="#0D0F12"/>
                         </g>
                     </svg>
-                    <div class="small text-uppercase mt-3" style="letter-spacing:0.18em;color:var(--tc-gold-light);font-size:10px;">
-                        Atelier Chronometry &middot; Five-Position Isochronism
-                    </div>
+
+                    <!-- 5 Interactive Gold Anatomy Hotspots -->
+                    <button type="button" class="tc-anatomy-hotspot is-active" data-anatomy="dial" style="top:28%;left:50%;" aria-label="Inspect Dial and Indices">01</button>
+                    <button type="button" class="tc-anatomy-hotspot" data-anatomy="hands" style="top:46%;left:36%;" aria-label="Inspect Hands and Super-LumiNova">02</button>
+                    <button type="button" class="tc-anatomy-hotspot" data-anatomy="escapement" style="top:65%;left:50%;" aria-label="Inspect Balance Wheel and Escapement">03</button>
+                    <button type="button" class="tc-anatomy-hotspot" data-anatomy="crown" style="top:50%;left:88%;" aria-label="Inspect Bezel and Crown">04</button>
+                    <button type="button" class="tc-anatomy-hotspot" data-anatomy="caseback" style="top:86%;left:62%;" aria-label="Inspect Caseback and Bracelet">05</button>
+                </div>
+                <div class="text-center small text-uppercase mt-3" style="letter-spacing:0.18em;color:var(--tc-gold-light);font-size:10px;">
+                    Hover or Tap Hotspots &middot; Calibre Architecture
                 </div>
             </div>
 
             <div class="col-lg-7">
-                <div class="tc-eyebrow mb-2" style="color:var(--tc-gold-light);">The TimeCraft Standard</div>
-                <h2 class="tc-display-editorial text-white mb-3" style="font-size:clamp(2.1rem, 3.6vw, 3.3rem);">
-                    Every Calibre Inspected Before It Enters the Vault.
+                <div class="tc-eyebrow mb-2" style="color:var(--tc-gold-light);">Inside the Timepiece</div>
+                <h2 class="tc-display-editorial text-white mb-3" style="font-size:clamp(2.1rem, 3.6vw, 3.2rem);">
+                    Every Component Regulated to Five-Position Precision.
                 </h2>
-                <p class="mb-4" style="color:rgba(248,246,241,0.74);max-width:600px;">
-                    Whether acquiring a hand-finished Genevan moonphase or an ultra-thin ceramic dress watch, every reference undergoes acoustic timing verification, gasket pressure testing, and serial provenance registration prior to dispatch.
-                </p>
 
-                <div class="row g-4 mt-2">
+                <div class="tc-anatomy-tabs" id="tcAnatomyTabs" role="tablist" aria-label="Timepiece Anatomy Components">
+                    <button type="button" class="tc-anatomy-tab is-active" data-anatomy="dial">01 · Dial &amp; Indices</button>
+                    <button type="button" class="tc-anatomy-tab" data-anatomy="hands">02 · Hands &amp; Lume</button>
+                    <button type="button" class="tc-anatomy-tab" data-anatomy="escapement">03 · Balance &amp; Escapement</button>
+                    <button type="button" class="tc-anatomy-tab" data-anatomy="crown">04 · Bezel &amp; Crown</button>
+                    <button type="button" class="tc-anatomy-tab" data-anatomy="caseback">05 · Caseback &amp; Bracelet</button>
+                </div>
+
+                <div class="tc-anatomy-card mb-4" id="tcAnatomyDetailCard" aria-live="polite">
+                    <div class="tc-anatomy-spec-line" id="tcAnatomySpec">01 / 05 &middot; Guilloché Brass &amp; Applied 18K Indices</div>
+                    <h3 class="tc-serif text-white fs-2 mb-2" id="tcAnatomyTitle">Dial &amp; Applied Faceted Indices</h3>
+                    <p class="mb-3" id="tcAnatomyDesc" style="color:rgba(250,248,245,0.78);line-height:1.7;">
+                        Multi-layered galvanic and guilloché dials are paired with diamond-polished baton markers applied individually by hand, framed beneath anti-reflective domed sapphire crystal for glare-free clarity at any angle.
+                    </p>
+                    <a id="tcAnatomyCta" href="/pages/shop.html?category=dress" class="tc-link-editorial" style="color:#E8CF98;">
+                        Explore Dress &amp; Guilloché References <span>&rarr;</span>
+                    </a>
+                </div>
+
+                <div class="row g-4 mt-1">
                     <div class="col-md-4">
                         <div class="tc-pillar-card-dark">
                             <div class="tc-eyebrow mb-1" style="color:var(--tc-gold-light);">01 &middot; Provenance</div>
@@ -612,6 +693,91 @@ document.addEventListener('DOMContentLoaded', async () => {
         calObs.observe(calibreStage);
     }
 
+    // 2b. Copyable Collector Privilege Code (WELCOME10)
+    const copyCodeBtn = document.getElementById('tcCopyOfferCodeBtn');
+    const copyCodeLabel = document.getElementById('tcCopyOfferCodeLabel');
+    if (copyCodeBtn) {
+        copyCodeBtn.addEventListener('click', async () => {
+            const code = copyCodeBtn.getAttribute('data-code') || 'WELCOME10';
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(code);
+                }
+            } catch {}
+            if (copyCodeLabel) {
+                copyCodeLabel.textContent = 'Copied';
+                setTimeout(() => { copyCodeLabel.textContent = 'Copy'; }, 2200);
+            }
+            if (window.TC && TC.toast) TC.toast(`Privilege code ${code} copied — apply at checkout`);
+        });
+    }
+
+    // 2c. Inside-the-Timepiece Interactive Anatomy Hotspots
+    const ANATOMY_DETAILS = {
+        dial: {
+            spec: '01 / 05 · Guilloché Brass & Applied 18K Indices',
+            title: 'Dial & Applied Faceted Indices',
+            desc: 'Multi-layered galvanic and guilloché dials are paired with diamond-polished baton markers applied individually by hand, framed beneath anti-reflective domed sapphire crystal for glare-free clarity at any angle.',
+            ctaText: 'Explore Dress & Guilloché References',
+            ctaHref: '/pages/shop.html?category=dress'
+        },
+        hands: {
+            spec: '02 / 05 · Diamond-Cut Dauphine & Swiss Super-LumiNova X1',
+            title: 'Hands & Nocturnal Super-LumiNova',
+            desc: 'Each hour and minute hand is thermally blued or rhodium-plated and filled with Swiss Grade X1 Super-LumiNova, delivering hours of crisp cyan-emerald afterglow in dark cabins and deep water.',
+            ctaText: 'Explore Luminous Dive & Pilot Watches',
+            ctaHref: '/pages/shop.html?category=dive'
+        },
+        escapement: {
+            spec: '03 / 05 · 28,800 vph (4 Hz) · 5-Position Regulated',
+            title: 'Free-Sprung Balance Wheel & Escapement',
+            desc: 'Beating eight times per second on synthetic ruby jewels, the free-sprung balance and Swiss lever escapement maintain chronometric isochronism across five bench positions with up to 68 hours of power reserve.',
+            ctaText: 'Explore Automatic Mechanical Calibres',
+            ctaHref: '/pages/shop.html?movement=AUTOMATIC'
+        },
+        crown: {
+            spec: '04 / 05 · Triple-Gasket Screw-Down Crown & Unidirectional Bezel',
+            title: 'Bezel Architecture & Winding Crown',
+            desc: 'Precision-knurled screw-down crowns with triple Viton gaskets seal the movement against pressure up to 300 m, paired with 120-click ceramic or fluted gold bezels engineered for tactile feedback.',
+            ctaText: 'Explore GMT & Chronograph Instruments',
+            ctaHref: '/pages/shop.html?category=chronograph'
+        },
+        caseback: {
+            spec: '05 / 05 · Exhibition Sapphire · 316L Steel / Grade-5 Titanium',
+            title: 'Sapphire Caseback & Ergonomic Bracelet',
+            desc: 'Turn the timepiece over to inspect Côtes de Genève striping and anglage bevels through an exhibition sapphire caseback, balanced by solid-link micro-adjust bracelets or hand-stitched full-grain leather.',
+            ctaText: 'Explore Complete Collector Vault',
+            ctaHref: '/pages/shop.html?minPrice=80000'
+        }
+    };
+
+    function selectAnatomyPart(key) {
+        const info = ANATOMY_DETAILS[key] || ANATOMY_DETAILS.dial;
+        document.querySelectorAll('.tc-anatomy-hotspot').forEach(el => {
+            el.classList.toggle('is-active', el.dataset.anatomy === key);
+        });
+        document.querySelectorAll('#tcAnatomyTabs .tc-anatomy-tab').forEach(el => {
+            el.classList.toggle('is-active', el.dataset.anatomy === key);
+        });
+        const specEl = document.getElementById('tcAnatomySpec');
+        const titleEl = document.getElementById('tcAnatomyTitle');
+        const descEl = document.getElementById('tcAnatomyDesc');
+        const ctaEl = document.getElementById('tcAnatomyCta');
+        if (specEl) specEl.textContent = info.spec;
+        if (titleEl) titleEl.textContent = info.title;
+        if (descEl) descEl.textContent = info.desc;
+        if (ctaEl) {
+            ctaEl.href = info.ctaHref;
+            ctaEl.innerHTML = `${TC.escapeHtml(info.ctaText)} <span>&rarr;</span>`;
+        }
+    }
+
+    document.querySelectorAll('.tc-anatomy-hotspot, #tcAnatomyTabs .tc-anatomy-tab').forEach(btn => {
+        btn.addEventListener('click', () => selectAnatomyPart(btn.dataset.anatomy));
+        btn.addEventListener('mouseenter', () => selectAnatomyPart(btn.dataset.anatomy));
+        btn.addEventListener('focus', () => selectAnatomyPart(btn.dataset.anatomy));
+    });
+
     // 3. Mount shared header, footer, drawers & scroll animations
     await TC.mountChrome();
 
@@ -774,19 +940,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.addEventListener('click', () => selectChronicle(Number(btn.dataset.amb)));
     });
 
-    // 4. Load Live Storefront Data from Spring Boot API
-    try {
-        const [brands, productsPage] = await Promise.all([
-            TC.api('/brands'),
-            TC.api('/products?size=48')
-        ]);
+    // 4. Paint instant luxury skeletons, then hydrate from 5-min sessionStorage cache + live refresh
+    const vaultHost = document.getElementById('collectorVaultGrid');
+    const genderHost = document.getElementById('genderGrid');
+    const indianHost = document.getElementById('indianGrid');
+    if (vaultHost) vaultHost.innerHTML = TC.renderWatchSkeletons(6, { bare: true });
+    if (genderHost) genderHost.innerHTML = TC.renderWatchSkeletons(4, { bare: true });
+    if (indianHost) indianHost.innerHTML = TC.renderWatchSkeletons(4, { bare: true });
 
+    function renderBrandsSection(brands) {
         const bHost = document.getElementById('brandsGrid');
         if (bHost && Array.isArray(brands)) {
             bHost.innerHTML = brands.map(b => `
                 <a href="/pages/brand-details.html?slug=${encodeURIComponent(b.slug || b.id)}" class="tc-maison-card">
                     ${b.logoUrl
-                        ? `<img src="${TC.escapeHtml(b.logoUrl)}" alt="${TC.escapeHtml(b.name)}" style="height:28px;object-fit:contain;" class="mb-2" loading="lazy">`
+                        ? `<img src="${TC.escapeHtml(b.logoUrl)}" alt="${TC.escapeHtml(b.name)}" style="height:28px;object-fit:contain;" class="mb-2" loading="lazy" decoding="async">`
                         : `<div class="tc-maison-monogram">${TC.escapeHtml(b.name)}</div>`}
                     <span class="tc-serif fs-5 fw-medium">${TC.escapeHtml(b.name)}</span>
                     <span class="tc-eyebrow mt-1" style="color:var(--tc-muted);font-size:9.5px;">
@@ -795,7 +963,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </a>
             `).join('');
         }
+    }
 
+    function renderProductsSections(productsPage) {
         allProducts = (productsPage && productsPage.content) ? productsPage.content : [];
         applyCollectorVault('ALL_LUXURY');
         applySilhouetteFilter('MEN_COLLECTOR');
@@ -805,14 +975,32 @@ document.addEventListener('DOMContentLoaded', async () => {
             .filter(isIndianContemporary)
             .sort((a, b) => Number(b.sellingPrice || 0) - Number(a.sellingPrice || 0))
             .slice(0, 4);
-        renderGrid(document.getElementById('indianGrid'), indianList);
+        renderGrid(indianHost, indianList);
+    }
+
+    try {
+        const [brandsRes, productsRes] = await Promise.allSettled([
+            TC.apiCached('/brands', { onFresh: renderBrandsSection }),
+            TC.apiCached('/products?size=48', { onFresh: renderProductsSections })
+        ]);
+
+        if (brandsRes.status === 'fulfilled') {
+            renderBrandsSection(brandsRes.value);
+        }
+        if (productsRes.status === 'fulfilled') {
+            renderProductsSections(productsRes.value);
+        } else {
+            throw productsRes.reason || new Error('Unable to load horological archive');
+        }
 
         // 5. Populate Personal Horological Dossier (Recently Viewed)
         TC.renderRecentlyViewedStrip('tcRecentScroller');
     } catch (err) {
         console.error('Homepage load error:', err);
-        const cHost = document.getElementById('collectorVaultGrid');
-        if (cHost) cHost.innerHTML = `<div class="tc-panel text-danger py-4 small" style="grid-column: 1 / -1;">Unable to load horological archive: ${TC.escapeHtml(err.message)}</div>`;
+        const msg = `<div class="tc-panel text-danger py-4 small" style="grid-column: 1 / -1;">Unable to load horological archive: ${TC.escapeHtml(err.message)}</div>`;
+        if (vaultHost) vaultHost.innerHTML = msg;
+        if (genderHost) genderHost.innerHTML = msg;
+        if (indianHost) indianHost.innerHTML = msg;
     }
 });
 </script>

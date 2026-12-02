@@ -3861,3 +3861,517 @@ a:hover {
     font-size: 11px;
     font-weight: 600;
 }
+
+/* ==========================================================================
+   27. AI HOROLOGY CONCIERGE FLOATING DRAWER & TRIGGER
+   ========================================================================== */
+.tc-concierge-root {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 2050;
+    font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.tc-concierge-fab {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 18px 0 14px;
+    background: #0D0F12;
+    color: #FAF8F5;
+    border: 1px solid rgba(197, 160, 89, 0.65);
+    border-radius: 999px;
+    box-shadow: 0 14px 34px rgba(13, 15, 18, 0.32), 0 0 0 1px rgba(197, 160, 89, 0.15);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+.tc-concierge-fab:hover {
+    transform: translateY(-2px);
+    border-color: #C5A059;
+    background: #171A1F;
+    box-shadow: 0 18px 40px rgba(13, 15, 18, 0.38), 0 0 18px rgba(197, 160, 89, 0.22);
+}
+.tc-concierge-fab.is-open {
+    border-color: #C5A059;
+    color: #E2C78E;
+}
+.tc-concierge-fab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    color: #C5A059;
+}
+.tc-concierge-fab-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.tc-concierge-drawer {
+    position: fixed;
+    right: 22px;
+    bottom: 82px;
+    width: min(390px, calc(100vw - 28px));
+    height: min(560px, calc(100vh - 110px));
+    height: min(560px, calc(100dvh - 110px));
+    background: #FAF8F5;
+    border: 1px solid rgba(197, 160, 89, 0.45);
+    border-radius: 4px;
+    box-shadow: 0 28px 64px rgba(13, 15, 18, 0.34);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px) scale(0.98);
+    transform-origin: bottom right;
+    transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s ease;
+}
+.tc-concierge-drawer.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+}
+
+.tc-concierge-header {
+    background: linear-gradient(135deg, #0D0F12 0%, #191B20 100%);
+    color: #FAF8F5;
+    padding: 16px 18px;
+    border-bottom: 2px solid #C5A059;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+.tc-concierge-eyebrow {
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #D9BC82;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+.tc-concierge-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0;
+    color: #FAF8F5;
+    line-height: 1.15;
+}
+.tc-concierge-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.tc-concierge-icon-btn {
+    background: transparent;
+    border: 1px solid rgba(250, 248, 245, 0.24);
+    color: rgba(250, 248, 245, 0.8);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+.tc-concierge-icon-btn:hover {
+    border-color: #C5A059;
+    color: #E2C78E;
+}
+.tc-concierge-close-btn {
+    background: transparent;
+    border: none;
+    color: #FAF8F5;
+    font-size: 22px;
+    line-height: 1;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.82;
+    transition: opacity 0.2s ease, color 0.2s ease;
+}
+.tc-concierge-close-btn:hover {
+    opacity: 1;
+    color: #C5A059;
+}
+
+.tc-concierge-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px;
+    background: #F3EFE7;
+    border-bottom: 1px solid var(--tc-border);
+    flex-shrink: 0;
+}
+.tc-concierge-chip {
+    background: #FFFFFF;
+    color: #1A1A1A;
+    border: 1px solid rgba(197, 160, 89, 0.42);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.tc-concierge-chip:hover:not(:disabled) {
+    background: #0D0F12;
+    color: #E2C78E;
+    border-color: #0D0F12;
+}
+.tc-concierge-chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.tc-concierge-messages {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #FAF8F5;
+}
+.tc-concierge-msg {
+    display: flex;
+    width: 100%;
+}
+.tc-concierge-msg.is-user {
+    justify-content: flex-end;
+}
+.tc-concierge-msg.is-assistant {
+    justify-content: flex-start;
+}
+.tc-concierge-bubble {
+    max-width: 86%;
+    padding: 10px 13px;
+    font-size: 13px;
+    line-height: 1.55;
+    border-radius: 3px;
+    word-wrap: break-word;
+}
+.tc-concierge-msg.is-user .tc-concierge-bubble {
+    background: #0D0F12;
+    color: #FAF8F5;
+    border: 1px solid rgba(197, 160, 89, 0.35);
+}
+.tc-concierge-msg.is-assistant .tc-concierge-bubble {
+    background: #FFFFFF;
+    color: #1A1A1A;
+    border: 1px solid var(--tc-border);
+    box-shadow: 0 2px 8px rgba(13, 15, 18, 0.04);
+}
+
+.tc-concierge-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 16px;
+}
+.tc-concierge-typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #C5A059;
+    animation: tcConciergePulse 1.1s infinite ease-in-out;
+}
+.tc-concierge-typing span:nth-child(2) { animation-delay: 0.18s; }
+.tc-concierge-typing span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes tcConciergePulse {
+    0%, 80%, 100% { opacity: 0.3; transform: scale(0.82); }
+    40% { opacity: 1; transform: scale(1); }
+}
+
+.tc-concierge-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: #FFFFFF;
+    border-top: 1px solid var(--tc-border);
+    flex-shrink: 0;
+}
+.tc-concierge-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--tc-border-strong);
+    border-radius: 2px;
+    background: #FAF8F5;
+    color: #1A1A1A;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.tc-concierge-input:focus {
+    border-color: #C5A059;
+    background: #FFFFFF;
+}
+.tc-concierge-send-btn {
+    height: 38px;
+    padding: 0 16px;
+    background: #0D0F12;
+    color: #FAF8F5;
+    border: 1px solid #C5A059;
+    border-radius: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.tc-concierge-send-btn:hover:not(:disabled) {
+    background: #C5A059;
+    color: #0D0F12;
+}
+.tc-concierge-send-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Luxury Shimmer Skeleton Placeholders */
+@keyframes tcShimmer {
+    0% { background-position: -220% 0; }
+    100% { background-position: 220% 0; }
+}
+.tc-skeleton {
+    background: linear-gradient(90deg, #EFECE4 25%, #FAF8F5 50%, #EFECE4 75%);
+    background-size: 220% 100%;
+    animation: tcShimmer 1.4s ease-in-out infinite;
+    border-radius: 2px;
+}
+.tc-skeleton-card {
+    background: #FFFFFF;
+    border: 1px solid var(--tc-border);
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.tc-skeleton-media {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+}
+.tc-skeleton-body {
+    padding: 18px 20px 20px;
+}
+.tc-skeleton-line {
+    height: 12px;
+    margin-bottom: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .tc-skeleton {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+   28. COLLECTOR PRIVILEGE BANNER & INSIDE-THE-TIMEPIECE INTERACTIVE ANATOMY
+   ========================================================================== */
+.tc-privilege-banner {
+    background: linear-gradient(120deg, #0D0F12 0%, #17191E 55%, #111317 100%);
+    border-top: 1px solid rgba(197, 160, 89, 0.32);
+    border-bottom: 1px solid rgba(197, 160, 89, 0.32);
+    color: #FAF8F5;
+    padding: 22px 0;
+    position: relative;
+    overflow: hidden;
+}
+.tc-privilege-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 82% 50%, rgba(197, 160, 89, 0.14) 0%, rgba(13, 15, 18, 0) 58%);
+    pointer-events: none;
+}
+.tc-privilege-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+}
+.tc-privilege-code-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(197, 160, 89, 0.12);
+    border: 1px dashed rgba(197, 160, 89, 0.65);
+    color: #E8CF98;
+    padding: 8px 14px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+.tc-privilege-code-btn:hover {
+    background: rgba(197, 160, 89, 0.22);
+    border-color: #C5A059;
+    transform: translateY(-1px);
+}
+.tc-privilege-copy-pill {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    padding: 2px 7px;
+    background: #C5A059;
+    color: #0D0F12;
+    border-radius: 1px;
+    font-weight: 700;
+}
+
+/* Interactive Watch Anatomy Stage */
+.tc-anatomy-stage {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    background: radial-gradient(circle at 50% 48%, rgba(197, 160, 89, 0.14) 0%, rgba(13, 15, 18, 0.92) 72%);
+    border: 1px solid rgba(197, 160, 89, 0.34);
+    border-radius: 3px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.tc-anatomy-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+@keyframes tcAnatomySweep {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+@keyframes tcHotspotPulse {
+    0% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0.65); }
+    70% { box-shadow: 0 0 0 11px rgba(197, 160, 89, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0); }
+}
+.tc-anatomy-stage.is-inview .tc-anatomy-sweep {
+    animation: tcAnatomySweep 18s linear infinite;
+}
+.tc-anatomy-hotspot {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 50%;
+    border: 1.5px solid #E8CF98;
+    background: rgba(13, 15, 18, 0.88);
+    color: #E8CF98;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 4;
+    animation: tcHotspotPulse 2.4s infinite;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+.tc-anatomy-hotspot:hover,
+.tc-anatomy-hotspot:focus-visible,
+.tc-anatomy-hotspot.is-active {
+    background: #C5A059;
+    color: #0D0F12;
+    border-color: #FAF8F5;
+    transform: scale(1.18);
+    outline: none;
+}
+
+.tc-anatomy-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.tc-anatomy-tab {
+    background: rgba(250, 248, 245, 0.04);
+    border: 1px solid rgba(197, 160, 89, 0.28);
+    color: rgba(250, 248, 245, 0.78);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+.tc-anatomy-tab:hover,
+.tc-anatomy-tab.is-active {
+    background: #C5A059;
+    color: #0D0F12;
+    border-color: #C5A059;
+    font-weight: 600;
+}
+
+.tc-anatomy-card {
+    background: rgba(250, 248, 245, 0.04);
+    border: 1px solid rgba(197, 160, 89, 0.34);
+    border-left: 3px solid #C5A059;
+    border-radius: 2px;
+    padding: 22px 24px;
+    min-height: 196px;
+    transition: border-color 0.25s ease;
+}
+.tc-anatomy-spec-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #D9BC82;
+    margin-bottom: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tc-anatomy-stage.is-inview .tc-anatomy-sweep,
+    .tc-anatomy-hotspot {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .tc-concierge-root {
+        right: 14px;
+        bottom: 14px;
+    }
+    .tc-concierge-fab {
+        height: 44px;
+        padding: 0 14px 0 12px;
+    }
+    .tc-concierge-drawer {
+        right: 14px;
+        bottom: 68px;
+        width: calc(100vw - 28px);
+        height: min(500px, calc(100dvh - 96px));
+    }
+}

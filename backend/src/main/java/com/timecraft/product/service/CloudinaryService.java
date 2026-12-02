@@ -93,25 +93,28 @@ public class CloudinaryService {
         }
 
         try {
-            String folder = (cfg.folder() != null && !cfg.folder().isBlank() ? cfg.folder() : "timecraft")
-                    + (subfolder != null && !subfolder.isBlank() ? "/" + subfolder : "");
+            String cloudName = cfg.cloudName().trim();
+            String apiKey = cfg.apiKey().trim();
+            String apiSecret = cfg.apiSecret().trim();
+            String folder = (cfg.folder() != null && !cfg.folder().isBlank() ? cfg.folder().trim() : "timecraft")
+                    + (subfolder != null && !subfolder.isBlank() ? "/" + subfolder.trim() : "");
             long timestamp = Instant.now().getEpochSecond();
 
             Map<String, String> signedParams = new TreeMap<>();
             signedParams.put("folder", folder);
             signedParams.put("timestamp", String.valueOf(timestamp));
-            String signature = sign(signedParams, cfg.apiSecret());
+            String signature = sign(signedParams, apiSecret);
 
             String dataUri = "data:" + file.getContentType() + ";base64,"
                     + Base64.getEncoder().encodeToString(file.getBytes());
 
             String form = "file=" + urlEncode(dataUri)
-                    + "&api_key=" + urlEncode(cfg.apiKey())
+                    + "&api_key=" + urlEncode(apiKey)
                     + "&timestamp=" + timestamp
                     + "&folder=" + urlEncode(folder)
                     + "&signature=" + urlEncode(signature);
 
-            URI endpoint = URI.create("https://api.cloudinary.com/v1_1/" + cfg.cloudName() + "/image/upload");
+            URI endpoint = URI.create("https://api.cloudinary.com/v1_1/" + cloudName + "/image/upload");
             HttpRequest req = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(30))
                     .header("Content-Type", "application/x-www-form-urlencoded")
@@ -124,7 +127,8 @@ public class CloudinaryService {
                 String msg = json.path("error").path("message").asText("Cloudinary upload failed");
                 throw BusinessException.badRequest("CLOUDINARY_UPLOAD_FAILED", msg);
             }
-            return new UploadResult(json.path("secure_url").asText(), json.path("public_id").asText());
+            String optimizedUrl = withAutoOptimization(json.path("secure_url").asText());
+            return new UploadResult(optimizedUrl, json.path("public_id").asText());
         } catch (BusinessException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -190,6 +194,19 @@ public class CloudinaryService {
         sb.append(apiSecret);
         MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
         return HexFormat.of().formatHex(sha1.digest(sb.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    public static String withAutoOptimization(String secureUrl) {
+        if (secureUrl == null || secureUrl.isBlank()) {
+            return secureUrl;
+        }
+        String trimmed = secureUrl.trim();
+        if (trimmed.contains("res.cloudinary.com")
+                && trimmed.contains("/image/upload/")
+                && !trimmed.contains("/image/upload/f_auto")) {
+            return trimmed.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
+        }
+        return trimmed;
     }
 
     private static String urlEncode(String s) {

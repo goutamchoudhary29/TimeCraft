@@ -51,9 +51,9 @@
 
         try {
             const [brandsRes, categoriesRes, facetsRes] = await Promise.allSettled([
-                TC.api('/brands'),
-                TC.api('/categories'),
-                TC.api('/products/facets')
+                TC.apiCached('/brands'),
+                TC.apiCached('/categories'),
+                TC.apiCached('/products/facets')
             ]);
             const brands = brandsRes.status === 'fulfilled' && Array.isArray(brandsRes.value) ? brandsRes.value : [];
             const categories = categoriesRes.status === 'fulfilled' && Array.isArray(categoriesRes.value) ? categoriesRes.value : [];
@@ -232,7 +232,8 @@
 
         async function loadPage(pageNumber) {
             if (!gridEl) return;
-            gridEl.innerHTML = '<div class="col-12 py-5 text-center text-muted small">Consulting horological archive…</div>';
+            gridEl.className = (mode === 'brand') ? 'tc-product-grid' : 'tc-product-grid tc-catalog-grid';
+            gridEl.innerHTML = TC.renderWatchSkeletons(6, { bare: true });
             const q = new URLSearchParams();
             q.set('page', String(pageNumber));
             q.set('size', '12');
@@ -278,8 +279,7 @@
 
             renderActivePills(fieldIds);
 
-            try {
-                const data = await TC.api('/products?' + q.toString());
+            function renderCatalogData(data) {
                 if (countEl) {
                     countEl.textContent = `${data.totalElements} reference${data.totalElements === 1 ? '' : 's'}`;
                 }
@@ -300,8 +300,23 @@
                     if (TC.refreshZoom) TC.refreshZoom(gridEl);
                 }
                 if (pagerEl) renderPagination(pagerEl, data, loadPage);
+            }
+
+            try {
+                const requestPath = '/products?' + q.toString();
+                const data = await TC.apiCached(requestPath, {
+                    onFresh: (fresh) => {
+                        if (fresh && Array.isArray(fresh.content)) {
+                            renderCatalogData(fresh);
+                        }
+                    }
+                });
+                renderCatalogData(data);
             } catch (err) {
+                gridEl.className = 'row g-4';
                 gridEl.innerHTML = `<div class="col-12"><div class="alert alert-danger rounded-0">${TC.escapeHtml(err.message)}</div></div>`;
+            } finally {
+                gridEl.removeAttribute('aria-busy');
             }
         }
 

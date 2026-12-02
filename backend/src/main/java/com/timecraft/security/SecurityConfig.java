@@ -229,7 +229,8 @@ public class SecurityConfig {
                                 "/api/v1/payments/webhook",
                                 "/api/v1/payments/payu/callback",
                                 "/api/v1/support/contact",
-                                "/api/v1/store/newsletter"
+                                "/api/v1/store/newsletter",
+                                "/api/v1/chat"
                         ).permitAll()
                         .anyRequest().hasRole(RoleName.CUSTOMER.name())
                 )
