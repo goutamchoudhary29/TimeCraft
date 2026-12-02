@@ -97,6 +97,130 @@ public class DeliveryEstimationService {
     }
 
     @Transactional(readOnly = true)
+    public Map<Long, DeliveryEstimateDto> estimateForCatalogBatch(List<Product> products, Map<Long, Integer> stockByProductId) {
+        if (products == null || products.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> productIds = products.stream().map(Product::getId).toList();
+        Map<Long, ProductDeliveryConfig> cfgMap = new LinkedHashMap<>();
+        productConfigRepository.findAllById(productIds).forEach(c -> cfgMap.put(c.getProductId(), c));
+
+        DeliveryWarehouse defaultWarehouse = resolveWarehouse(null);
+        BigDecimal freeThreshold = storeConfigService.getDecimal("shipping.free_threshold", "10000.00");
+        BigDecimal flatShipping = storeConfigService.getDecimal("shipping.flat_rate", "250.00");
+        String defaultCourier = storeConfigService.getString("delivery.default_courier", "BlueDart Armoured Vault");
+        boolean excludeWeekends = storeConfigService.getBoolean("delivery.exclude_weekends", true);
+        int cutoffHour = storeConfigService.getInt("delivery.cutoff_hour_ist", 16);
+        Set<LocalDate> holidays = holidayRepository.findAllByOrderByHolidayDateAsc().stream()
+                .map(DeliveryHoliday::getHolidayDate)
+                .collect(Collectors.toSet());
+        int[] otherState = getZoneDays(DeliveryZoneType.OTHER_STATE);
+        int defProcMin = storeConfigService.getInt("delivery.processing_days_min", 1);
+        int defProcMax = storeConfigService.getInt("delivery.processing_days_max", 2);
+        int defSpecMin = storeConfigService.getInt("delivery.special_order_min_days", 10);
+        int defSpecMax = storeConfigService.getInt("delivery.special_order_max_days", 18);
+
+        ZonedDateTime nowIst = ZonedDateTime.now(IST);
+        LocalDate todayBase = nowIst.getHour() >= cutoffHour
+                ? nextBusinessDay(nowIst.toLocalDate().plusDays(1), excludeWeekends, holidays)
+                : nextBusinessDay(nowIst.toLocalDate(), excludeWeekends, holidays);
+
+        Map<Long, DeliveryEstimateDto> result = new LinkedHashMap<>();
+        for (Product product : products) {
+            int availableStock = stockByProductId.getOrDefault(product.getId(), 0);
+            ProductDeliveryConfig cfg = cfgMap.get(product.getId());
+            DeliveryWarehouse warehouse = (cfg != null && cfg.getWarehouse() != null && cfg.getWarehouse().isActive())
+                    ? cfg.getWarehouse()
+                    : defaultWarehouse;
+            FulfillmentType fulfillmentType = cfg != null && cfg.getFulfillmentType() != null
+                    ? cfg.getFulfillmentType()
+                    : FulfillmentType.IN_STOCK;
+
+            String warehouseCode = warehouse != null ? warehouse.getCode() : "BLR-VAULT";
+            String warehouseName = warehouse != null ? warehouse.getName() : "Bengaluru Horology Vault";
+            String warehouseCity = warehouse != null ? warehouse.getCity() : "Bengaluru";
+            String warehouseState = warehouse != null ? warehouse.getState() : "Karnataka";
+
+            String shippingInfo = product.getSellingPrice() != null && product.getSellingPrice().compareTo(freeThreshold) >= 0
+                    ? "Complimentary Insured Vault Delivery via " + defaultCourier
+                    : "Insured Delivery ₹" + flatShipping.stripTrailingZeros().toPlainString()
+                    + " via " + defaultCourier + " (Free above ₹" + freeThreshold.stripTrailingZeros().toPlainString() + ")";
+
+            boolean productInactive = product.isDeleted() || product.getStatus() != ProductStatus.ACTIVE;
+            if (productInactive || (fulfillmentType == FulfillmentType.IN_STOCK && availableStock <= 0)) {
+                result.put(product.getId(), new DeliveryEstimateDto(
+                        false, false, "OUT_OF_STOCK", fulfillmentType.name(), DeliveryZoneType.STANDARD.name(), null,
+                        warehouseCode, warehouseName, warehouseCity, warehouseState, defaultCourier,
+                        0, 0, 0, 0, 0, 0, null, null, null,
+                        cfg != null ? cfg.getPreorderReleaseDate() : null,
+                        "Currently Out of Stock", "This reference is currently unavailable for dispatch.", shippingInfo
+                ));
+                continue;
+            }
+
+            String stockCondition = switch (fulfillmentType) {
+                case PRE_ORDER -> "PRE_ORDER";
+                case MADE_TO_ORDER -> "MADE_TO_ORDER";
+                default -> availableStock <= LOW_STOCK_THRESHOLD ? "LOW_STOCK" : "IN_STOCK";
+            };
+
+            int shipMin = (cfg != null && cfg.getShippingDaysMinOverride() != null && cfg.getShippingDaysMaxOverride() != null)
+                    ? Math.max(1, cfg.getShippingDaysMinOverride())
+                    : otherState[0];
+            int shipMax = (cfg != null && cfg.getShippingDaysMinOverride() != null && cfg.getShippingDaysMaxOverride() != null)
+                    ? Math.max(shipMin, cfg.getShippingDaysMaxOverride())
+                    : otherState[1];
+
+            int procMin = fulfillmentType == FulfillmentType.MADE_TO_ORDER
+                    ? (cfg != null && cfg.getProcessingDaysMin() != null ? cfg.getProcessingDaysMin() : defSpecMin)
+                    : (cfg != null && cfg.getProcessingDaysMin() != null ? cfg.getProcessingDaysMin() : defProcMin);
+            int procMax = fulfillmentType == FulfillmentType.MADE_TO_ORDER
+                    ? (cfg != null && cfg.getProcessingDaysMax() != null ? cfg.getProcessingDaysMax() : defSpecMax)
+                    : (cfg != null && cfg.getProcessingDaysMax() != null ? cfg.getProcessingDaysMax() : defProcMax);
+            procMin = Math.max(0, procMin);
+            procMax = Math.max(procMin, procMax);
+
+            LocalDate baseStart = todayBase;
+            LocalDate preorderDate = cfg != null ? cfg.getPreorderReleaseDate() : null;
+            if (fulfillmentType == FulfillmentType.PRE_ORDER && preorderDate != null && preorderDate.isAfter(baseStart)) {
+                baseStart = nextBusinessDay(preorderDate, excludeWeekends, holidays);
+            }
+
+            LocalDate expectedDispatchDate = addBusinessDays(baseStart, procMin, excludeWeekends, holidays);
+            LocalDate deliveryStartDate = addBusinessDays(baseStart, procMin + shipMin, excludeWeekends, holidays);
+            LocalDate deliveryEndDate = addBusinessDays(baseStart, procMax + shipMax, excludeWeekends, holidays);
+
+            int totalMinDays = fulfillmentType == FulfillmentType.MADE_TO_ORDER ? (procMin + shipMin) : shipMin;
+            int totalMaxDays = Math.max(totalMinDays, fulfillmentType == FulfillmentType.MADE_TO_ORDER ? (procMax + shipMax) : shipMax);
+
+            String dateRangeText = SHORT_DATE_FMT.format(deliveryStartDate) + " – " + SHORT_DATE_FMT.format(deliveryEndDate);
+            String dispatchText = SHORT_DATE_FMT.format(expectedDispatchDate);
+            String shortLabel;
+            String detailMessage;
+            if (fulfillmentType == FulfillmentType.PRE_ORDER) {
+                String availPart = preorderDate != null ? "Available " + SHORT_DATE_FMT.format(preorderDate) : "Pre-Order Allocation";
+                shortLabel = "Pre-Order · " + availPart;
+                detailMessage = "Estimated dispatch " + dispatchText + ", delivery " + dateRangeText + ".";
+            } else if (fulfillmentType == FulfillmentType.MADE_TO_ORDER) {
+                shortLabel = "Made to Order · " + totalMinDays + "–" + totalMaxDays + " Business Days";
+                detailMessage = "Atelier crafting & regulation before insured dispatch (" + dispatchText + ").";
+            } else {
+                shortLabel = "Estimated Delivery: " + totalMinDays + "–" + totalMaxDays + " Business Days";
+                detailMessage = "Dispatched from " + warehouseName + " (" + warehouseCity + "), estimated arrival " + dateRangeText + ".";
+            }
+
+            result.put(product.getId(), new DeliveryEstimateDto(
+                    true, true, stockCondition, fulfillmentType.name(), DeliveryZoneType.STANDARD.name(), null,
+                    warehouseCode, warehouseName, warehouseCity, warehouseState, defaultCourier,
+                    procMin, procMax, shipMin, shipMax, totalMinDays, totalMaxDays,
+                    expectedDispatchDate, deliveryStartDate, deliveryEndDate, preorderDate,
+                    shortLabel, detailMessage, shippingInfo
+            ));
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public DeliveryEstimateDto estimateForProduct(Product product, int availableStock, String rawPinCode) {
         String pinCode = normalizeAndValidatePin(rawPinCode);
         ProductDeliveryConfig cfg = productConfigRepository.findById(product.getId()).orElse(null);

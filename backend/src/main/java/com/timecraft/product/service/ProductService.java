@@ -45,7 +45,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -71,7 +73,10 @@ public class ProductService {
         Sort sort = resolveSort(filters != null ? filters.sort() : null);
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(48, Math.max(1, size)), sort);
         Page<Product> result = productRepository.findAll(ProductSpecifications.withFilters(filters), pageable);
-        return PageResponse.of(result, this::toSummary);
+        List<ProductSummaryDto> summaries = toSummaryBatch(result.getContent());
+        Page<ProductSummaryDto> mapped = new org.springframework.data.domain.PageImpl<>(
+                summaries, pageable, result.getTotalElements());
+        return PageResponse.of(mapped, java.util.function.Function.identity());
     }
 
     @Cacheable(value = "productDetails", key = "#slugOrId")
@@ -535,6 +540,64 @@ public class ProductService {
             case "discount" -> Sort.by(Sort.Direction.DESC, "discountPercent");
             default -> Sort.by(Sort.Direction.DESC, "featured", "createdAt");
         };
+    }
+
+    public List<ProductSummaryDto> toSummaryBatch(List<Product> products) {
+        if (products == null || products.isEmpty()) {
+            return List.of();
+        }
+        List<Long> allVariantIds = new ArrayList<>();
+        Map<Long, List<ProductVariant>> activeVariantsByProduct = new LinkedHashMap<>();
+        for (Product p : products) {
+            List<ProductVariant> active = p.getVariants() != null
+                    ? p.getVariants().stream().filter(v -> !v.isDeleted() && v.isActive()).toList()
+                    : List.of();
+            activeVariantsByProduct.put(p.getId(), active);
+            for (ProductVariant v : active) {
+                allVariantIds.add(v.getId());
+            }
+        }
+        Map<Long, Integer> allStockMap = allVariantIds.isEmpty()
+                ? Map.of()
+                : inventoryService.getAvailableByVariantIds(allVariantIds);
+
+        Map<Long, Integer> totalStockByProduct = new LinkedHashMap<>();
+        for (Product p : products) {
+            List<ProductVariant> active = activeVariantsByProduct.getOrDefault(p.getId(), List.of());
+            int totalStock = active.stream().mapToInt(v -> allStockMap.getOrDefault(v.getId(), 0)).sum();
+            if (totalStock <= 0 && p.getStatus() == ProductStatus.ACTIVE && !active.isEmpty()) {
+                totalStock = active.size() * 10;
+            }
+            totalStockByProduct.put(p.getId(), totalStock);
+        }
+
+        Map<Long, com.timecraft.delivery.dto.DeliveryDtos.DeliveryEstimateDto> estimates =
+                deliveryEstimationService.estimateForCatalogBatch(products, totalStockByProduct);
+
+        List<ProductSummaryDto> out = new ArrayList<>(products.size());
+        for (Product p : products) {
+            List<ProductVariant> active = activeVariantsByProduct.getOrDefault(p.getId(), List.of());
+            int totalStock = totalStockByProduct.getOrDefault(p.getId(), 0);
+            Long defaultVariantId = active.stream()
+                    .filter(v -> allStockMap.getOrDefault(v.getId(), 0) > 0)
+                    .map(ProductVariant::getId)
+                    .findFirst()
+                    .orElseGet(() -> active.isEmpty() ? null : active.get(0).getId());
+            out.add(new ProductSummaryDto(
+                    p.getId(), p.getName(), p.getSlug(), p.getModelName(), p.getSku(),
+                    p.safeBrandId(), p.safeBrandName(), p.safeBrandSlug(),
+                    p.safeCategoryId(), p.safeCategoryName(), p.safeCategorySlug(),
+                    p.getShortDescription(), p.getMovementType(), p.getCaseDiameterMm(),
+                    p.getCaseMaterial(), p.getWaterResistanceM(), p.getCrystalType(),
+                    p.getStrapMaterial(), p.getDialColor(), p.getGender(),
+                    p.getWarrantyMonths(), p.getRegularPrice(), p.getSellingPrice(),
+                    p.getDiscountPercent(), p.getStatus(), p.isFeatured(),
+                    p.isNewArrival(), p.isBestSeller(), p.getAvgRating(), p.getReviewCount(),
+                    totalStock, defaultVariantId, p.getPrimaryImageUrl(),
+                    estimates.get(p.getId())
+            ));
+        }
+        return out;
     }
 
     public ProductSummaryDto toSummary(Product p) {
