@@ -1183,6 +1183,7 @@
         const el = document.createElement('section');
         el.id = 'tcCinematicIntro';
         el.className = 'tc-intro-stage';
+        el.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:3000;background:#0D0F12;overflow:hidden;';
         el.setAttribute('aria-label', 'TimeCraft Skeleton Mechanical Watch Introduction');
         el.innerHTML = `
           <div class="tc-intro-spotlight" aria-hidden="true"></div>
