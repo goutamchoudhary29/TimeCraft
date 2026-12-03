@@ -23,11 +23,12 @@
  */
 (function () {
     const INTRO_SEEN_KEY = 'tc_cinematic_intro_seen_v4';
-    const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+    const THREE_ESM_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
     const TOTAL_DURATION_MS = 8000;
 
     let activeDismissFn = null;
     let hasBootedOnce = false;
+    let threeLoadPromise = null;
 
     function prefersReducedMotion() {
         return Boolean(
@@ -38,21 +39,19 @@
 
     function loadThreeScript() {
         if (window.THREE) return Promise.resolve(window.THREE);
-        return new Promise((resolve, reject) => {
-            const existing = document.querySelector('script[data-tc-three="1"]');
-            if (existing) {
-                existing.addEventListener('load', () => resolve(window.THREE));
-                existing.addEventListener('error', reject);
-                return;
+        if (threeLoadPromise) return threeLoadPromise;
+        threeLoadPromise = import(THREE_ESM_CDN).then((mod) => {
+            const THREE = mod && mod.default ? mod.default : mod;
+            if (!THREE || !THREE.Scene) {
+                throw new Error('THREE ES module unavailable');
             }
-            const s = document.createElement('script');
-            s.src = THREE_CDN;
-            s.async = true;
-            s.dataset.tcThree = '1';
-            s.onload = () => (window.THREE ? resolve(window.THREE) : reject(new Error('THREE unavailable')));
-            s.onerror = reject;
-            document.head.appendChild(s);
+            window.THREE = THREE;
+            return THREE;
+        }).catch((err) => {
+            threeLoadPromise = null;
+            throw err;
         });
+        return threeLoadPromise;
     }
 
     function clamp01(v) {

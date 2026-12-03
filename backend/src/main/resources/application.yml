@@ -9,11 +9,13 @@ spring:
     password: ${DB_PASSWORD:}
     hikari:
       pool-name: timecraft-pool
-      maximum-pool-size: ${DB_POOL_MAX:15}
-      minimum-idle: ${DB_POOL_MIN_IDLE:3}
-      connection-timeout: 20000
-      idle-timeout: 300000
-      max-lifetime: 1500000
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 15000
+      validation-timeout: 3000
+      keepalive-time: 60000
+      idle-timeout: 180000
+      max-lifetime: 540000
   jpa:
     open-in-view: false
     hibernate:
@@ -40,7 +42,7 @@ spring:
       password: ${REDIS_PASSWORD:}
       timeout: 2s
   cache:
-    type: ${CACHE_TYPE:redis}
+    type: ${CACHE_TYPE:simple}
     cache-names: brands,categories,productDetails,storeSettings,homeContent
     redis:
       time-to-live: ${CACHE_TTL:10m}
@@ -175,7 +177,7 @@ management:
         enabled: true
   health:
     redis:
-      enabled: ${REDIS_HEALTH_ENABLED:true}
+      enabled: ${REDIS_HEALTH_ENABLED:false}
     mail:
       enabled: false
 

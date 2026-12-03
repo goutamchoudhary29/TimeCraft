@@ -6,364 +6,155 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="_csrf" th:content="${_csrf?.token}" />
     <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
-    <title th:text="${pageTitle} + ' · TimeCraft Admin'">TimeCraft Admin</title>
+    <title th:text="${pageTitle} + ' · TimeCraft Atelier'">TimeCraft Atelier</title>
     <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --tc-offwhite: #FAF8F5;
-            --tc-stone: #F0EFEA;
-            --tc-charcoal: #0D0F12;
-            --tc-border: #E5E2DC;
-            --tc-gold: #C5A059;
-            --tc-muted: #6C6962;
-        }
-
-        html,
-        body {
-            overflow-x: clip;
-            max-width: 100%;
-        }
-
-        body {
-            background: var(--tc-offwhite);
-            color: var(--tc-charcoal);
-            font-family: 'DM Sans', sans-serif;
-            font-size: 0.92rem;
-            margin: 0;
-        }
-
-        h1,
-        h2,
-        h3,
-        .serif {
-            font-family: 'Instrument Serif', Georgia, serif;
-            font-weight: 400;
-        }
-
-        .num {
-            font-variant-numeric: tabular-nums;
-        }
-
-        .tc-shell {
-            display: flex;
-            min-height: 100vh;
-            width: 100%;
-            overflow-x: clip;
-            position: relative;
-        }
-
-        .tc-sidebar {
-            width: 248px;
-            background: var(--tc-charcoal);
-            color: var(--tc-offwhite);
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow-x: hidden;
-            overflow-y: auto;
-        }
-
-        .tc-sidebar-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(26, 26, 26, 0.55);
-            backdrop-filter: blur(2px);
-            z-index: 1040;
-        }
-
-        .tc-shell.sidebar-open .tc-sidebar-backdrop {
-            display: block;
-        }
-
-        @media (min-width: 992px) {
-            .tc-shell.sidebar-collapsed .tc-sidebar {
-                width: 72px;
-            }
-
-            .tc-shell.sidebar-collapsed .tc-brand>div,
-            .tc-shell.sidebar-collapsed .tc-nav a span,
-            .tc-shell.sidebar-collapsed .tc-signout-label {
-                display: none;
-            }
-        }
-
-        .tc-card {
-            background: #fff;
-            border: 1px solid var(--tc-border);
-            border-radius: 2px;
-            padding: 1.25rem;
-            min-width: 0;
-            transition: transform 0.22s ease, box-shadow 0.22s ease;
-        }
-
-        .tc-card:hover {
-            box-shadow: 0 8px 22px rgba(26, 26, 26, 0.05);
-        }
-
-        @keyframes tcRowReveal {
-            from {
-                opacity: 0;
-                transform: translateY(6px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        tbody tr {
-            animation: tcRowReveal 0.32s ease both;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-
-            *,
-            *::before,
-            *::after {
-                animation-duration: 0.01ms !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
-
-        .tc-brand {
-            padding: 1.35rem 1.5rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            letter-spacing: 0.14em;
-            font-size: 1.25rem;
-            text-transform: uppercase;
-            text-decoration: none;
-            color: var(--tc-offwhite);
-        }
-
-        .tc-brand span {
-            color: var(--tc-gold);
-            font-size: 0.72rem;
-            display: block;
-            letter-spacing: 0.18em;
-        }
-
-        .tc-nav a {
-            display: block;
-            padding: 0.62rem 1.5rem;
-            color: rgba(250, 249, 246, 0.74);
-            text-decoration: none;
-            font-size: 0.86rem;
-            border-left: 2px solid transparent;
-            white-space: nowrap;
-        }
-
-        .tc-nav a:hover,
-        .tc-nav a.active {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.06);
-            border-left-color: var(--tc-gold);
-        }
-
-        .tc-main {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            min-width: 0;
-            overflow-x: clip;
-        }
-
-        .tc-topbar {
-            background: #fff;
-            border-bottom: 1px solid var(--tc-border);
-            padding: 0.85rem 2rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-        }
-
-        .tc-content {
-            padding: 1.75rem 2rem;
-            width: 100%;
-            min-width: 0;
-            overflow-x: clip;
-        }
-
-        .tc-kpi-label {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--tc-muted);
-        }
-
-        .tc-kpi-value {
-            font-size: clamp(1.3rem, 2.2vw, 1.75rem);
-            font-weight: 600;
-            margin-top: 0.25rem;
-            font-variant-numeric: tabular-nums;
-            line-height: 1.2;
-            word-break: break-word;
-        }
-
-        .btn-tc {
-            background: var(--tc-charcoal);
-            color: var(--tc-offwhite);
-            border: 1px solid var(--tc-charcoal);
-            border-radius: 2px;
-            font-size: 0.82rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            padding: 0.48rem 1rem;
-            white-space: nowrap;
-        }
-
-        .btn-tc:hover {
-            background: #333;
-            color: #fff;
-        }
-
-        .btn-tc-outline {
-            background: transparent;
-            color: var(--tc-charcoal);
-            border: 1px solid var(--tc-border);
-            border-radius: 2px;
-            font-size: 0.82rem;
-            padding: 0.45rem 0.9rem;
-            white-space: nowrap;
-        }
-
-        .btn-tc-outline:hover {
-            border-color: var(--tc-charcoal);
-        }
-
-        .form-control,
-        .form-select {
-            border-radius: 2px;
-            border-color: var(--tc-border);
-            font-size: 0.88rem;
-        }
-
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .table th {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--tc-muted);
-            background: var(--tc-stone);
-            border-bottom: 1px solid var(--tc-border);
-            white-space: nowrap;
-        }
-
-        .badge-tc {
-            background: var(--tc-stone);
-            color: var(--tc-charcoal);
-            border: 1px solid var(--tc-border);
-            font-weight: 500;
-            border-radius: 2px;
-            padding: 0.28em 0.6em;
-            white-space: nowrap;
-            display: inline-block;
-        }
-
-        .tc-admin-thumb {
-            width: 44px;
-            height: 54px;
-            min-width: 44px;
-            flex-shrink: 0;
-            object-fit: cover;
-            border: 1px solid var(--tc-border);
-            border-radius: 2px;
-        }
-
-        @media (max-width: 991.98px) {
-            .tc-sidebar {
-                position: fixed;
-                top: 0;
-                left: 0;
-                bottom: 0;
-                width: 264px;
-                z-index: 1050;
-                transform: translateX(-100%);
-                box-shadow: none;
-            }
-
-            .tc-shell.sidebar-open .tc-sidebar {
-                transform: translateX(0);
-                box-shadow: 12px 0 36px rgba(0, 0, 0, 0.35);
-            }
-
-            .tc-topbar {
-                padding: 0.75rem 1rem;
-            }
-
-            .tc-topbar h1 {
-                font-size: 1.25rem;
-            }
-
-            .tc-content {
-                padding: 1rem;
-            }
-
-            .tc-card {
-                padding: 1rem;
-            }
-
-            .table-responsive table {
-                min-width: 640px;
-            }
-        }
-    </style>
+    <link href="/css/admin-atelier.css" rel="stylesheet">
 </head>
 
 <body>
-    <aside th:fragment="sidebar(activeNav)" class="tc-sidebar" aria-label="Admin Navigation">
-        <div class="d-flex align-items-center justify-content-between tc-brand serif">
-            <a href="/admin/dashboard" class="d-flex align-items-center gap-2 text-decoration-none text-white">
-                <img src="/images/favicon.svg" alt="TimeCraft" style="width:32px;height:32px;flex-shrink:0;">
-                <div>
-                    TimeCraft
-                    <span>Admin Atelier</span>
+    <aside th:fragment="sidebar(activeNav)" class="tc-sidebar" aria-label="Admin Atelier Navigation">
+        <div class="tc-brand">
+            <a href="/admin/dashboard" class="tc-brand-link">
+                <img src="/images/favicon.svg" alt="TimeCraft" class="tc-brand-mark">
+                <div class="tc-brand-text">
+                    <div class="tc-brand-name">TimeCraft</div>
+                    <span class="tc-brand-sub">Horology Atelier</span>
                 </div>
             </a>
-            <button type="button" class="btn btn-sm btn-outline-light d-lg-none px-2 py-0"
+            <button type="button" class="tc-sidebar-close d-lg-none"
                 onclick="window.tcCloseAdminSidebar && window.tcCloseAdminSidebar()"
-                aria-label="Close Sidebar">&times;</button>
+                aria-label="Close Navigation">&times;</button>
         </div>
-        <nav class="tc-nav py-2 flex-grow-1">
-            <a href="/admin/dashboard" th:classappend="${activeNav == 'dashboard'} ? 'active'">Dashboard</a>
-            <a href="/admin/orders" th:classappend="${activeNav == 'orders'} ? 'active'">Orders</a>
-            <a href="/admin/products" th:classappend="${activeNav == 'products'} ? 'active'">Watches &amp; Catalog</a>
-            <a href="/admin/brands" th:classappend="${activeNav == 'brands'} ? 'active'">Brands</a>
-            <a href="/admin/categories" th:classappend="${activeNav == 'categories'} ? 'active'">Categories</a>
-            <a href="/admin/inventory" th:classappend="${activeNav == 'inventory'} ? 'active'">Inventory &amp; Stock</a>
-            <a href="/admin/customers" th:classappend="${activeNav == 'customers'} ? 'active'">Customers</a>
-            <a href="/admin/payments" th:classappend="${activeNav == 'payments'} ? 'active'">Payments</a>
-            <a href="/admin/refunds" th:classappend="${activeNav == 'refunds'} ? 'active'">Refunds</a>
-            <a href="/admin/coupons" th:classappend="${activeNav == 'coupons'} ? 'active'">Coupons</a>
-            <a href="/admin/shipments" th:classappend="${activeNav == 'shipments'} ? 'active'">Shipments</a>
-            <a href="/admin/delivery" th:classappend="${activeNav == 'delivery'} ? 'active'">Delivery &amp; PIN Rules</a>
-            <a href="/admin/returns" th:classappend="${activeNav == 'returns'} ? 'active'">Returns</a>
-            <a href="/admin/reviews" th:classappend="${activeNav == 'reviews'} ? 'active'">Reviews</a>
-            <a href="/admin/support" th:classappend="${activeNav == 'support'} ? 'active'">Customer Support</a>
-            <a href="/admin/reports" th:classappend="${activeNav == 'reports'} ? 'active'">Reports &amp; Analytics</a>
-            <a href="/admin/audit-logs" th:classappend="${activeNav == 'audit'} ? 'active'">Audit Logs</a>
-            <a href="/admin/settings" th:classappend="${activeNav == 'settings'} ? 'active'">Store Settings</a>
+
+        <nav class="tc-nav" aria-label="Primary Admin Navigation">
+            <div class="tc-nav-section">Atelier</div>
+            <a href="/admin/dashboard" th:classappend="${activeNav == 'dashboard'} ? 'active'" title="Dashboard">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+                </svg>
+                <span class="tc-nav-label">Dashboard</span>
+            </a>
+            <a href="/admin/orders" th:classappend="${activeNav == 'orders'} ? 'active'" title="Orders">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>
+                </svg>
+                <span class="tc-nav-label">Orders</span>
+            </a>
+            <a href="/admin/products" th:classappend="${activeNav == 'products'} ? 'active'" title="Products">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1.5"/><path d="M9 2h6M9 22h6"/>
+                </svg>
+                <span class="tc-nav-label">Products</span>
+            </a>
+            <a href="/admin/customers" th:classappend="${activeNav == 'customers'} ? 'active'" title="Customers">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3.2"/><path d="M3 19c1.4-2.8 3.6-4 6-4s4.6 1.2 6 4"/>
+                    <circle cx="17" cy="9" r="2.4"/><path d="M17.5 14.2c1.8.4 3.2 1.5 4 3.3"/>
+                </svg>
+                <span class="tc-nav-label">Customers</span>
+            </a>
+            <a href="/admin/reports" th:classappend="${activeNav == 'reports'} ? 'active'" title="Analytics">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M4 19h16"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-9"/>
+                </svg>
+                <span class="tc-nav-label">Analytics</span>
+            </a>
+            <a href="/admin/inventory" th:classappend="${activeNav == 'inventory'} ? 'active'" title="Inventory">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+                </svg>
+                <span class="tc-nav-label">Inventory</span>
+            </a>
+            <a href="/admin/coupons" th:classappend="${activeNav == 'coupons'} ? 'active'" title="Promotions">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M4 9V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3a2 2 0 0 0 0 6v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-6z"/>
+                    <path d="M9 15l6-6"/>
+                </svg>
+                <span class="tc-nav-label">Promotions</span>
+            </a>
+
+            <div class="tc-nav-section">Operations</div>
+            <a href="/admin/brands" th:classappend="${activeNav == 'brands'} ? 'active'" title="Maisons & Brands">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M12 3l2.6 5.3L20 9l-4 3.9.9 5.6L12 15.8 7.1 18.5 8 12.9 4 9l5.4-.7L12 3z"/>
+                </svg>
+                <span class="tc-nav-label">Maisons</span>
+            </a>
+            <a href="/admin/categories" th:classappend="${activeNav == 'categories'} ? 'active'" title="Categories">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h10"/>
+                </svg>
+                <span class="tc-nav-label">Categories</span>
+            </a>
+            <a href="/admin/payments" th:classappend="${activeNav == 'payments'} ? 'active'" title="Payments">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/>
+                </svg>
+                <span class="tc-nav-label">Payments</span>
+            </a>
+            <a href="/admin/refunds" th:classappend="${activeNav == 'refunds'} ? 'active'" title="Refunds">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M9 7H4v5"/><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5"/>
+                </svg>
+                <span class="tc-nav-label">Refunds</span>
+            </a>
+            <a href="/admin/shipments" th:classappend="${activeNav == 'shipments'} ? 'active'" title="Shipments">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M2 6h13v10H2zM15 9h4l3 3v4h-7V9z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="18.5" cy="18" r="1.8"/>
+                </svg>
+                <span class="tc-nav-label">Shipments</span>
+            </a>
+            <a href="/admin/delivery" th:classappend="${activeNav == 'delivery'} ? 'active'" title="Delivery & PIN Rules">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M12 21s6-5.2 6-10.5A6 6 0 1 0 6 10.5C6 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>
+                </svg>
+                <span class="tc-nav-label">Delivery Rules</span>
+            </a>
+            <a href="/admin/returns" th:classappend="${activeNav == 'returns'} ? 'active'" title="Returns">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M7 10l-4 4 4 4"/><path d="M3 14h11a5 5 0 0 0 0-10h-3"/>
+                </svg>
+                <span class="tc-nav-label">Returns</span>
+            </a>
+            <a href="/admin/reviews" th:classappend="${activeNav == 'reviews'} ? 'active'" title="Reviews">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M5 5h14v10H8l-3 3V5z"/>
+                </svg>
+                <span class="tc-nav-label">Reviews</span>
+            </a>
+            <a href="/admin/support" th:classappend="${activeNav == 'support'} ? 'active'" title="Concierge Support">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .7c0 1.6-2.5 2-2.5 3.3"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/>
+                </svg>
+                <span class="tc-nav-label">Support</span>
+            </a>
+
+            <div class="tc-nav-section">Governance</div>
+            <a href="/admin/settings" th:classappend="${activeNav == 'settings'} ? 'active'" title="Settings">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>
+                </svg>
+                <span class="tc-nav-label">Settings</span>
+            </a>
+            <a href="/admin/audit-logs" th:classappend="${activeNav == 'audit'} ? 'active'" title="Logs">
+                <svg class="tc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M6 4h9l4 4v12H6V4z"/><path d="M15 4v4h4"/><path d="M9 12h6M9 16h6"/>
+                </svg>
+                <span class="tc-nav-label">Logs</span>
+            </a>
         </nav>
-        <div class="p-3 border-top border-secondary">
+
+        <div class="tc-sidebar-footer">
             <form th:action="@{/admin/logout}" method="post">
-                <button type="submit" class="btn btn-sm btn-outline-light w-100">
+                <button type="submit" class="tc-signout-btn" title="Sign Out">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
+                    </svg>
                     <span class="tc-signout-label">Sign Out</span>
                 </button>
             </form>
@@ -371,95 +162,89 @@
     </aside>
 
     <header th:fragment="topbar(title)" class="tc-topbar">
-        <div class="d-flex align-items-center gap-2 gap-md-3 min-w-0">
-            <button type="button" class="btn-tc-outline py-1 px-2" id="tcToggleSidebar" title="Toggle Sidebar"
-                aria-label="Toggle Sidebar" onclick="window.tcToggleAdminSidebar()">&#9776;</button>
-            <h1 class="h3 mb-0 serif text-truncate" th:text="${title}">Dashboard</h1>
+        <div class="tc-topbar-left">
+            <button type="button" class="tc-sidebar-toggle" id="tcToggleSidebar" title="Toggle Navigation"
+                aria-label="Toggle Navigation" onclick="window.tcToggleAdminSidebar && window.tcToggleAdminSidebar()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <div class="tc-topbar-heading">
+                <div class="tc-topbar-eyebrow">Atelier Control Room</div>
+                <h1 class="tc-topbar-title" th:text="${title}">Admin Dashboard</h1>
+            </div>
         </div>
-        <div class="d-flex align-items-center gap-2 gap-md-3 small">
-            <a href="/admin/orders"
-                class="btn-tc-outline py-1 px-2 text-decoration-none d-none d-md-inline-flex">Orders</a>
-            <a href="/admin/products"
-                class="btn-tc-outline py-1 px-2 text-decoration-none d-none d-md-inline-flex">Catalog</a>
-            <span class="badge-tc">ADMIN</span>
-            <span class="d-none d-lg-inline text-muted"
-                th:text="${#authentication?.name}">admin@timecraft.example</span>
-        </div>
-        <script>
-            (function () {
-                if (window.__tcAdminSidebarInit) return;
-                window.__tcAdminSidebarInit = true;
-                function ensureBackdrop(shell) {
-                    if (!shell) return null;
-                    let bd = shell.querySelector('.tc-sidebar-backdrop');
-                    if (!bd) {
-                        bd = document.createElement('div');
-                        bd.className = 'tc-sidebar-backdrop';
-                        bd.addEventListener('click', window.tcCloseAdminSidebar);
-                        shell.appendChild(bd);
-                    }
-                    return bd;
-                }
-                window.tcCloseAdminSidebar = function () {
-                    const shell = document.querySelector('.tc-shell');
-                    if (shell) shell.classList.remove('sidebar-open');
-                };
-                window.tcToggleAdminSidebar = function () {
-                    const shell = document.querySelector('.tc-shell');
-                    if (!shell) return;
-                    if (window.innerWidth < 992) {
-                        ensureBackdrop(shell);
-                        shell.classList.toggle('sidebar-open');
-                    } else {
-                        shell.classList.toggle('sidebar-collapsed');
-                    }
-                };
-                window.addEventListener('resize', function () {
-                    if (window.innerWidth >= 992) window.tcCloseAdminSidebar();
-                });
-                document.addEventListener('keydown', function (e) {
-                    if (e.key === 'Escape') window.tcCloseAdminSidebar();
-                });
 
-                // Resilient admin API client: 10s timeout, parallel Promise.allSettled helper, & safe finally cleanup
-                window.TCAdmin = {
-                    async fetchWithTimeout(url, opts, timeoutMs) {
-                        const ms = typeof timeoutMs === 'number' ? timeoutMs : 10000;
-                        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-                        const timer = controller && ms > 0 ? setTimeout(() => controller.abort(), ms) : null;
-                        try {
-                            const res = await fetch(url, Object.assign({
-                                credentials: 'same-origin',
-                                headers: { 'Accept': 'application/json' },
-                                signal: controller ? controller.signal : undefined
-                            }, opts || {}));
-                            if (res.status === 401 || res.status === 403) {
-                                const err = new Error('Admin session expired or unauthorized.');
-                                err.status = res.status;
-                                throw err;
-                            }
-                            if (!res.ok) {
-                                const err = new Error('Request failed (' + res.status + ')');
-                                err.status = res.status;
-                                throw err;
-                            }
-                            return await res.json();
-                        } finally {
-                            if (timer) clearTimeout(timer);
-                        }
-                    },
-                    async loadParallel(urls, timeoutMs) {
-                        return Promise.allSettled(urls.map(u => this.fetchWithTimeout(u, {}, timeoutMs)));
-                    }
-                };
-            })();
-        </script>
+        <div class="tc-topbar-right">
+            <form method="get" action="/admin/orders" class="tc-topbar-search" role="search" aria-label="Search Orders">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5"/><path d="M19.5 19.5L16 16" stroke-linecap="round"/>
+                </svg>
+                <input type="search" name="search" placeholder="Search orders, clients…" aria-label="Search orders or clients">
+            </form>
+
+            <!-- Notifications Dropdown -->
+            <div class="tc-topbar-dropdown">
+                <button type="button" class="tc-icon-action" data-tc-dropdown-toggle aria-haspopup="true" aria-expanded="false" title="Atelier Alerts" aria-label="Atelier Alerts">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M18 8a6 6 0 1 0-12 0c0 6-3 7.5-3 7.5h18s-3-1.5-3-7.5"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/>
+                    </svg>
+                    <span class="tc-notif-dot" aria-hidden="true"></span>
+                </button>
+                <div class="tc-dropdown-panel" role="menu">
+                    <div class="tc-dropdown-head">
+                        <div class="tc-dropdown-head-label">Atelier Dispatch Queue</div>
+                        <div class="tc-dropdown-head-sub">Quick operational triage</div>
+                    </div>
+                    <a href="/admin/inventory?lowOnly=true" class="tc-dropdown-item" role="menuitem">
+                        <span>Low-Stock Variants</span>
+                        <span class="tc-status-badge status-warning">Inspect</span>
+                    </a>
+                    <a href="/admin/orders?status=PENDING" class="tc-dropdown-item" role="menuitem">
+                        <span>Pending Orders</span>
+                        <span class="tc-status-badge status-info">Review</span>
+                    </a>
+                    <a href="/admin/returns" class="tc-dropdown-item" role="menuitem">
+                        <span>Return Requests</span>
+                        <span class="tc-status-badge">Queue</span>
+                    </a>
+                    <a href="/admin/support" class="tc-dropdown-item" role="menuitem">
+                        <span>Concierge Tickets</span>
+                        <span class="tc-status-badge">Open</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Admin Profile Dropdown -->
+            <div class="tc-topbar-dropdown">
+                <button type="button" class="tc-profile-trigger" data-tc-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-label="Admin Account Menu">
+                    <span class="tc-profile-avatar" aria-hidden="true">TC</span>
+                    <span class="tc-profile-email d-none d-lg-inline" th:text="${#authentication?.name}">admin@timecraft.example</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                </button>
+                <div class="tc-dropdown-panel" role="menu">
+                    <div class="tc-dropdown-head">
+                        <div class="tc-dropdown-head-label">Atelier Director</div>
+                        <div class="tc-dropdown-head-sub" th:text="${#authentication?.name}">admin@timecraft.example</div>
+                    </div>
+                    <a href="/admin/settings" class="tc-dropdown-item" role="menuitem">Store Settings</a>
+                    <a href="/admin/audit-logs" class="tc-dropdown-item" role="menuitem">Audit Logs</a>
+                    <a href="/" class="tc-dropdown-item" role="menuitem" target="_blank" rel="noopener">View Storefront &nearr;</a>
+                    <div class="tc-dropdown-divider"></div>
+                    <form th:action="@{/admin/logout}" method="post" class="m-0">
+                        <button type="submit" class="tc-dropdown-item text-danger" role="menuitem">Sign Out</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <script src="/js/admin-atelier.js"></script>
     </header>
 
     <div th:fragment="alerts">
-        <div th:if="${successMessage}" class="alert alert-success rounded-0 py-2 small" th:text="${successMessage}">
-        </div>
-        <div th:if="${errorMessage}" class="alert alert-danger rounded-0 py-2 small" th:text="${errorMessage}"></div>
+        <div th:if="${successMessage}" class="alert alert-success py-2 small mb-3" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger py-2 small mb-3" th:text="${errorMessage}"></div>
     </div>
 </body>
 

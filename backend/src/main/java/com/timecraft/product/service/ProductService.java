@@ -68,6 +68,11 @@ public class ProductService {
     private final CloudinaryService cloudinaryService;
     private final AuditLogService auditLogService;
 
+    @Cacheable(
+            value = "homeContent",
+            key = "'catalog_default_' + #page + '_' + #size + '_' + (#filters != null && #filters.sort() != null ? #filters.sort() : 'featured')",
+            condition = "#filters == null || (#filters.q() == null && #filters.brand() == null && #filters.category() == null && #filters.gender() == null && #filters.movement() == null && #filters.strapMaterial() == null && #filters.dialColor() == null && #filters.minPrice() == null && #filters.maxPrice() == null && #filters.minDiameter() == null && #filters.maxDiameter() == null && #filters.minWaterResistance() == null && #filters.minDiscount() == null && #filters.minRating() == null && #filters.featured() == null && #filters.newArrival() == null && #filters.bestSeller() == null && #filters.inStock() == null)"
+    )
     @Transactional(readOnly = true)
     public PageResponse<ProductSummaryDto> searchProducts(ProductFilterParams filters, int page, int size) {
         Sort sort = resolveSort(filters != null ? filters.sort() : null);

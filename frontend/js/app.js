@@ -67,7 +67,7 @@
         localStorage.removeItem(STORAGE_KEYS.WISHLIST_IDS);
     }
 
-    const DEFAULT_API_TIMEOUT_MS = 25000;
+    const DEFAULT_API_TIMEOUT_MS = 45000;
     const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
     const API_CACHE_PREFIX = 'tc_api_cache::';
 
@@ -121,6 +121,7 @@
             if (fetchErr && fetchErr.name === 'AbortError') {
                 const isGet = !options.method || String(options.method).toUpperCase() === 'GET';
                 if (isGet && !retried) {
+                    await new Promise(r => setTimeout(r, 600));
                     return api(path, options, true);
                 }
                 const timeoutErr = new Error('Request timed out — please try again.');
