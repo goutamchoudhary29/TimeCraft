@@ -10,6 +10,7 @@ import com.timecraft.authentication.dto.AuthDtos.LoginRequest;
 import com.timecraft.authentication.dto.AuthDtos.RegisterOtpResponse;
 import com.timecraft.authentication.dto.AuthDtos.RegisterRequest;
 import com.timecraft.authentication.dto.AuthDtos.ResetPasswordRequest;
+import com.timecraft.authentication.dto.AuthDtos.SetPasswordRequest;
 import com.timecraft.authentication.dto.AuthDtos.VerifyOtpRequest;
 import com.timecraft.authentication.entity.AccountStatus;
 import com.timecraft.authentication.entity.EmailVerificationToken;
@@ -210,6 +211,10 @@ public class AuthenticationService {
         if (!user.hasRole(RoleName.CUSTOMER)) {
             throw BusinessException.forbidden("Please use the Admin Portal at /admin/login for administrator accounts.");
         }
+        if (!user.isPasswordSet()) {
+            throw BusinessException.badRequest("GOOGLE_PASSWORD_NOT_SET",
+                    "This account uses Google Sign-In and does not have a local password yet. Please sign in with 'Continue with Google' and set a password in Profile → Security.");
+        }
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             int attempts = user.getFailedLoginAttempts() + 1;
@@ -249,6 +254,7 @@ public class AuthenticationService {
             user = User.builder()
                     .email(email)
                     .passwordHash(passwordEncoder.encode(TokenUtils.generateToken()))
+                    .passwordSet(false)
                     .firstName(firstName)
                     .lastName(lastName)
                     .emailVerified(true)
@@ -554,6 +560,7 @@ public class AuthenticationService {
 
         User user = token.getUser();
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setPasswordSet(true);
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         userRepository.save(user);
@@ -567,12 +574,40 @@ public class AuthenticationService {
     public void changePassword(Long userId, ChangePasswordRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        if (!user.isPasswordSet()) {
+            throw BusinessException.badRequest("PASSWORD_NOT_SET",
+                    "No local password is set on this account yet. Please use Set Password first.");
+        }
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw BusinessException.badRequest("INVALID_CURRENT_PASSWORD", "Current password is incorrect");
         }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setPasswordSet(true);
         userRepository.save(user);
         refreshTokenRepository.revokeAllForUser(userId, Instant.now());
+    }
+
+    @Transactional
+    public AuthUserDto setPassword(Long userId, SetPasswordRequest request) {
+        if (!request.newPassword().equals(request.confirmPassword())) {
+            throw BusinessException.badRequest("PASSWORD_MISMATCH", "New password and confirmation do not match");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        if (user.isPasswordSet()) {
+            throw BusinessException.badRequest("PASSWORD_ALREADY_SET",
+                    "A password is already set on this account. Please use Change Password instead.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setPasswordSet(true);
+        user.setFailedLoginAttempts(0);
+        user.setLockedUntil(null);
+        user = userRepository.save(user);
+
+        auditLogService.log(user.getId(), user.getEmail(), "CUSTOMER_PASSWORD_SET",
+                "USER", String.valueOf(user.getId()),
+                "Customer set initial local password after Google sign-in", RequestUtils.currentClientIp());
+        return toUserDto(user);
     }
 
     @Transactional(readOnly = true)
@@ -591,6 +626,7 @@ public class AuthenticationService {
                 user.getLastName(),
                 user.getPhone(),
                 user.isEmailVerified(),
+                user.isPasswordSet(),
                 roles,
                 user.getCreatedAt()
         );

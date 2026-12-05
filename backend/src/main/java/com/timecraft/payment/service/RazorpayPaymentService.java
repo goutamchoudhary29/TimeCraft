@@ -517,7 +517,9 @@ public class RazorpayPaymentService {
                     "Refund amount must be between 0.01 and " + payment.getRefundableAmount());
         }
 
-        String providerRefundId = callRazorpayRefund(payment, amount, refundReference);
+        String providerRefundId = "PAYU".equalsIgnoreCase(payment.getProvider())
+                ? "payu_rfnd_" + refundReference
+                : callRazorpayRefund(payment, amount, refundReference);
         BigDecimal newRefundedTotal = Money.of(payment.getRefundedAmount().add(amount));
         payment.setRefundedAmount(newRefundedTotal);
         boolean fullyRefunded = newRefundedTotal.compareTo(payment.getAmount()) >= 0;

@@ -307,7 +307,9 @@ public class ReturnAndRefundService {
                 throw BusinessException.badRequest("RETURN_NOT_READY_FOR_REFUND",
                         "Return request must be APPROVED or RECEIVED before issuing a refund");
             }
-        } else if (order.getStatus() != OrderStatus.CANCELLED && order.getStatus() != OrderStatus.RETURNED) {
+        } else if (order.getStatus() != OrderStatus.CANCELLED
+                && order.getStatus() != OrderStatus.RETURNED
+                && order.getStatus() != OrderStatus.REFUNDED) {
             throw BusinessException.badRequest("ORDER_NOT_ELIGIBLE_FOR_REFUND",
                     "Order must be CANCELLED or RETURNED before a refund can be processed");
         }

@@ -11,32 +11,70 @@
             <div class="row g-3">
                 <div class="col-lg-4">
                     <div class="tc-card">
-                        <h2 class="h5 serif mb-3">Initiate Validated Refund</h2>
-                        <form th:action="@{/admin/refunds}" method="post" class="vstack gap-2">
+                        <div class="tc-section-head">
                             <div>
-                                <label class="form-label small">Order ID *</label>
-                                <input type="number" name="orderId" class="form-control" required>
+                                <h2 class="tc-section-title">Initiate Validated Refund</h2>
+                                <div class="tc-section-sub">Select a paid order or approved return</div>
+                            </div>
+                        </div>
+                        <form th:action="@{/admin/refunds}" method="post" class="vstack gap-3">
+                            <div>
+                                <label class="form-label small fw-medium" for="refundOrderSelect">Select Order *</label>
+                                <select id="refundOrderSelect" name="orderId" class="form-select num" required>
+                                    <option value="">— Choose a paid order —</option>
+                                    <option th:each="o : ${refundableOrders}"
+                                            th:value="${o.id}"
+                                            th:attr="data-amount=${o.grandTotal}"
+                                            th:text="${o.orderNumber} + ' · ' + ${o.customerName} + ' · ₹' + ${#numbers.formatDecimal(o.grandTotal,1,'COMMA',2,'POINT')} + ' [' + ${o.status} + ']'">
+                                        TC-001 · Customer · ₹0.00
+                                    </option>
+                                </select>
+                                <div th:if="${#lists.isEmpty(refundableOrders)}" class="alert alert-light border mt-2 mb-0 py-2 px-3 small text-muted">
+                                    No <strong>PAID</strong> orders are awaiting refund. (COD or unpaid cancelled orders do not require an online refund.)
+                                    <div th:if="${nonRefundableCancelled != null and !#lists.isEmpty(nonRefundableCancelled)}" class="mt-2 pt-2 border-top">
+                                        <div class="fw-semibold text-dark mb-1">Recent Cancelled Orders (No Refund Needed):</div>
+                                        <div th:each="co : ${nonRefundableCancelled}" class="num" style="font-size:0.78rem;">
+                                            <a th:href="@{'/admin/orders/' + ${co.id}}" class="text-decoration-none fw-medium" th:text="${co.orderNumber}">TC-1</a>
+                                            · <span th:text="${co.customerName}">Customer</span>
+                                            · <span class="badge-tc" th:text="${co.paymentStatus}">PENDING_COD</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <div>
-                                <label class="form-label small">Return Request ID (optional)</label>
-                                <input type="number" name="returnRequestId" class="form-control">
+                                <label class="form-label small fw-medium" for="refundReturnSelect">Return Request (optional)</label>
+                                <select id="refundReturnSelect" name="returnRequestId" class="form-select num">
+                                    <option value="">— None (Direct order refund) —</option>
+                                    <option th:each="ret : ${returnRequests}"
+                                            th:value="${ret.id}"
+                                            th:attr="data-order-id=${ret.orderId}"
+                                            th:text="${ret.returnNumber} + ' · ' + ${ret.orderNumber} + ' · ' + ${ret.customerName} + ' [' + ${ret.status} + ']'">
+                                        RET-1 · TC-001 · Customer
+                                    </option>
+                                </select>
                             </div>
                             <div>
-                                <label class="form-label small">Refund Amount (blank = full refundable)</label>
-                                <input type="number" step="0.01" name="amount" class="form-control">
+                                <label class="form-label small fw-medium" for="refundAmountInput">Refund Amount (blank = full refundable)</label>
+                                <input id="refundAmountInput" type="number" step="0.01" min="0.01" name="amount" class="form-control num" placeholder="Leave blank for full order amount">
                             </div>
                             <div>
-                                <label class="form-label small">Reason *</label>
-                                <input type="text" name="reason" class="form-control" required placeholder="Approved return / cancelled paid order">
+                                <label class="form-label small fw-medium" for="refundReasonInput">Reason *</label>
+                                <input id="refundReasonInput" type="text" name="reason" class="form-control" required placeholder="Approved return / cancelled paid order">
                             </div>
-                            <button type="submit" class="btn-tc mt-2">Execute Razorpay Refund</button>
+                            <button type="submit" class="btn-tc mt-1" th:disabled="${#lists.isEmpty(refundableOrders)}">Execute Validated Refund</button>
                         </form>
                     </div>
                 </div>
                 <div class="col-lg-8">
                     <div class="tc-card">
+                        <div class="tc-section-head">
+                            <div>
+                                <h2 class="tc-section-title">Refund Ledger</h2>
+                                <div class="tc-section-sub">Processed &amp; pending refund disbursements</div>
+                            </div>
+                        </div>
                         <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0">
+                            <table class="table align-middle mb-0">
                                 <thead>
                                 <tr>
                                     <th>Refund #</th>
@@ -50,13 +88,13 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${#lists.isEmpty(refunds.content)}">
-                                    <td colspan="7" class="text-center text-muted py-3">No refunds issued yet.</td>
+                                    <td colspan="7" class="text-center text-muted py-4">No refunds issued yet.</td>
                                 </tr>
                                 <tr th:each="r : ${refunds.content}">
                                     <td class="num fw-semibold" th:text="${r.refundNumber}">RFD-1</td>
                                     <td class="num" th:text="${r.orderNumber}">TC-1</td>
                                     <td class="num small" th:text="${r.providerRefundId ?: '—'}">rfnd_1</td>
-                                    <td class="text-end num">₹<span th:text="${r.amount}">0.00</span></td>
+                                    <td class="text-end num fw-medium">₹<span th:text="${#numbers.formatDecimal(r.amount,1,'COMMA',2,'POINT')}">0.00</span></td>
                                     <td><span class="badge-tc" th:text="${r.status}">PROCESSED</span></td>
                                     <td class="small" th:text="${r.reason}">Reason</td>
                                     <td class="small text-muted num" th:text="${r.processedAt != null ? #temporals.format(r.processedAt, 'yyyy-MM-dd HH:mm') : '—'}">—</td>
@@ -70,5 +108,29 @@
         </main>
     </div>
 </div>
+<script>
+    (function () {
+        const orderSel = document.getElementById('refundOrderSelect');
+        const returnSel = document.getElementById('refundReturnSelect');
+        const amountInput = document.getElementById('refundAmountInput');
+        if (returnSel && orderSel) {
+            returnSel.addEventListener('change', function () {
+                const opt = returnSel.options[returnSel.selectedIndex];
+                const oid = opt ? opt.getAttribute('data-order-id') : '';
+                if (oid) {
+                    orderSel.value = oid;
+                    orderSel.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+        if (orderSel && amountInput) {
+            orderSel.addEventListener('change', function () {
+                const opt = orderSel.options[orderSel.selectedIndex];
+                const amt = opt ? opt.getAttribute('data-amount') : '';
+                amountInput.placeholder = amt ? ('Full refundable: ₹' + amt) : 'Leave blank for full order amount';
+            });
+        }
+    })();
+</script>
 </body>
 </html>

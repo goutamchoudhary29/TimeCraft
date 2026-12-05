@@ -92,20 +92,47 @@
 
         <div class="col-lg-6 d-flex flex-column gap-4">
             <div class="tc-panel">
-                <div class="border-bottom pb-2 mb-3">
-                    <h2 class="h4 tc-serif mb-0">Security &amp; Password</h2>
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                    <h2 class="h4 tc-serif mb-0" id="securityCardTitle">Security &amp; Password</h2>
+                    <span class="badge bg-secondary rounded-0 d-none" id="securityGoogleBadge" style="background:#C5A059 !important;letter-spacing:0.08em;font-size:10px;">GOOGLE SIGN-IN</span>
                 </div>
+
+                <!-- Set Initial Password Form (shown for Google-only accounts without a local password) -->
+                <div id="setPasswordWrap" class="d-none">
+                    <div class="p-3 mb-3 small" style="background:#FAF6EE;border:1px solid #E5D9C3;border-left:3px solid #C5A059;">
+                        <strong>Signed in with Google.</strong> Set a local password below if you would also like to sign in with your email and password. Your Google Sign-In will continue to work.
+                    </div>
+                    <div id="setPassFeedback" class="small mb-2 d-none" role="status" aria-live="polite"></div>
+                    <form id="setPasswordForm" class="row g-3" novalidate>
+                        <div class="col-sm-6">
+                            <label class="form-label small text-uppercase" for="setNewPass">New Password</label>
+                            <input type="password" id="setNewPass" class="form-control" required minlength="8" maxlength="72"
+                                   autocomplete="new-password" placeholder="Min 8 chars, upper+lower+digit">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small text-uppercase" for="setConfirmPass">Confirm Password</label>
+                            <input type="password" id="setConfirmPass" class="form-control" required minlength="8" maxlength="72"
+                                   autocomplete="new-password" placeholder="Re-enter new password">
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" id="setPassSubmitBtn" class="btn-tc-primary w-100">Set Password</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Change Existing Password Form -->
                 <form id="passwordForm" class="row g-3">
                     <div class="col-sm-6">
-                        <label class="form-label small text-uppercase">Current Password</label>
-                        <input type="password" id="curPass" class="form-control" required>
+                        <label class="form-label small text-uppercase" for="curPass">Current Password</label>
+                        <input type="password" id="curPass" class="form-control" autocomplete="current-password" required>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label small text-uppercase">New Password</label>
-                        <input type="password" id="newPass" class="form-control" required minlength="8" placeholder="Min 8 chars, upper+lower+digit">
+                        <label class="form-label small text-uppercase" for="newPass">New Password</label>
+                        <input type="password" id="newPass" class="form-control" required minlength="8" maxlength="72"
+                               autocomplete="new-password" placeholder="Min 8 chars, upper+lower+digit">
                     </div>
                     <div class="col-12">
-                        <button type="submit" class="btn-tc-secondary w-100">Update Password</button>
+                        <button type="submit" id="changePassSubmitBtn" class="btn-tc-secondary w-100">Update Password</button>
                     </div>
                 </form>
             </div>
@@ -129,11 +156,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.location.href = '/pages/login.html?next=/pages/profile.html';
         return;
     }
+    function syncPasswordSection(hasPassword) {
+        const setWrap = document.getElementById('setPasswordWrap');
+        const changeForm = document.getElementById('passwordForm');
+        const badge = document.getElementById('securityGoogleBadge');
+        const title = document.getElementById('securityCardTitle');
+        if (!setWrap || !changeForm) return;
+        if (hasPassword === false) {
+            setWrap.classList.remove('d-none');
+            changeForm.classList.add('d-none');
+            if (badge) badge.classList.remove('d-none');
+            if (title) title.textContent = 'Set Account Password';
+        } else {
+            setWrap.classList.add('d-none');
+            changeForm.classList.remove('d-none');
+            if (badge) badge.classList.add('d-none');
+            if (title) title.textContent = 'Security & Password';
+        }
+    }
+
+    const cachedUser = TC.getUser();
+    if (cachedUser && cachedUser.passwordSet === false) {
+        syncPasswordSection(false);
+    }
+
     try {
-        const [pf, notifs] = await Promise.all([
+        const [pf, notifs, me] = await Promise.all([
             TC.api('/customer/profile'),
-            TC.api('/notifications?size=5')
+            TC.api('/notifications?size=5'),
+            TC.api('/auth/me').catch(() => cachedUser)
         ]);
+        if (me) {
+            try { localStorage.setItem('tc_user', JSON.stringify(me)); } catch {}
+            syncPasswordSection(me.passwordSet !== false);
+        }
         document.getElementById('pfFirst').value = pf.firstName || '';
         document.getElementById('pfLast').value = pf.lastName || '';
         document.getElementById('pfEmail').value = pf.email || '';
@@ -211,8 +267,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    document.getElementById('setPasswordForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const newPassEl = document.getElementById('setNewPass');
+        const confirmPassEl = document.getElementById('setConfirmPass');
+        const feedbackEl = document.getElementById('setPassFeedback');
+        const submitBtn = document.getElementById('setPassSubmitBtn');
+        const newPassword = newPassEl.value;
+        const confirmPassword = confirmPassEl.value;
+
+        const showFeedback = (text, isError) => {
+            if (!feedbackEl) return;
+            feedbackEl.textContent = text;
+            feedbackEl.className = 'small mb-2 ' + (isError ? 'text-danger' : 'text-success');
+            feedbackEl.classList.remove('d-none');
+        };
+
+        if (!newPassword || newPassword.length < 8) {
+            showFeedback('Password must be at least 8 characters long.', true);
+            return;
+        }
+        if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/.test(newPassword)) {
+            showFeedback('Password must include at least one uppercase letter, one lowercase letter, and one digit.', true);
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            showFeedback('New password and confirmation do not match.', true);
+            return;
+        }
+
+        if (feedbackEl) feedbackEl.classList.add('d-none');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving Password…';
+        try {
+            const updatedUser = await TC.api('/auth/set-password', {
+                method: 'POST',
+                body: { newPassword, confirmPassword }
+            });
+            if (updatedUser) {
+                try { localStorage.setItem('tc_user', JSON.stringify(updatedUser)); } catch {}
+            }
+            e.target.reset();
+            TC.toast('Password set successfully. You can now sign in with email & password or Google.');
+            syncPasswordSection(true);
+        } catch (err) {
+            showFeedback(err.message || 'Unable to set password.', true);
+            TC.toast(err.message || 'Unable to set password.', 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Set Password';
+        }
+    });
+
     document.getElementById('passwordForm').addEventListener('submit', async e => {
         e.preventDefault();
+        const submitBtn = document.getElementById('changePassSubmitBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Updating Password…';
         try {
             const res = await TC.api('/auth/change-password', {
                 method: 'POST',
@@ -225,6 +336,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.target.reset();
         } catch (err) {
             TC.toast(err.message, 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Update Password';
         }
     });
 });

@@ -581,6 +581,32 @@ public class AdminViewController {
     public String refunds(@RequestParam(defaultValue = "0") int page, Model model) {
         model.addAttribute("activeNav", "refunds");
         model.addAttribute("refunds", returnService.listAllRefundsAdmin(PageRequest.of(Math.max(0, page), 20)));
+        var recentOrders = orderService.searchAdminOrders(
+                null, null, null,
+                PageRequest.of(0, 80, Sort.by(Sort.Direction.DESC, "createdAt"))
+        ).content();
+        var refundableOrders = recentOrders.stream()
+                .filter(o -> o.paymentStatus() == PaymentStatus.PAID
+                        || o.paymentStatus() == PaymentStatus.PARTIALLY_REFUNDED)
+                .sorted((a, b) -> {
+                    boolean aReady = a.status() == OrderStatus.CANCELLED
+                            || a.status() == OrderStatus.RETURNED
+                            || a.status() == OrderStatus.REFUNDED;
+                    boolean bReady = b.status() == OrderStatus.CANCELLED
+                            || b.status() == OrderStatus.RETURNED
+                            || b.status() == OrderStatus.REFUNDED;
+                    return Boolean.compare(bReady, aReady);
+                })
+                .toList();
+        var nonRefundableCancelled = recentOrders.stream()
+                .filter(o -> o.status() == OrderStatus.CANCELLED
+                        && o.paymentStatus() != PaymentStatus.PAID
+                        && o.paymentStatus() != PaymentStatus.PARTIALLY_REFUNDED)
+                .limit(5)
+                .toList();
+        model.addAttribute("refundableOrders", refundableOrders);
+        model.addAttribute("nonRefundableCancelled", nonRefundableCancelled);
+        model.addAttribute("returnRequests", returnService.listAllReturnsAdmin(null, PageRequest.of(0, 50)).content());
         return "admin/refunds";
     }
 

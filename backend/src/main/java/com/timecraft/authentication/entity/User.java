@@ -50,6 +50,10 @@ public class User extends BaseEntity {
     private boolean emailVerified = false;
 
     @Builder.Default
+    @Column(name = "password_set", nullable = false)
+    private boolean passwordSet = true;
+
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "account_status", nullable = false, length = 20)
     private AccountStatus accountStatus = AccountStatus.ACTIVE;

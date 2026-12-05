@@ -12,6 +12,7 @@ import com.timecraft.authentication.dto.AuthDtos.RegisterRequest;
 import com.timecraft.authentication.dto.AuthDtos.ResendOtpRequest;
 import com.timecraft.authentication.dto.AuthDtos.ResendVerificationRequest;
 import com.timecraft.authentication.dto.AuthDtos.ResetPasswordRequest;
+import com.timecraft.authentication.dto.AuthDtos.SetPasswordRequest;
 import com.timecraft.authentication.dto.AuthDtos.VerifyEmailRequest;
 import com.timecraft.authentication.dto.AuthDtos.VerifyOtpRequest;
 import com.timecraft.authentication.service.AuthenticationService;
@@ -209,6 +210,12 @@ public class AuthenticationController {
     public ResponseEntity<MessageResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authenticationService.changePassword(SecurityUtils.requireUserId(), request);
         return ResponseEntity.ok(MessageResponse.of("Password updated successfully"));
+    }
+
+    @PostMapping("/set-password")
+    @Operation(summary = "Set an initial local password for a Google-authenticated customer")
+    public ResponseEntity<AuthUserDto> setPassword(@Valid @RequestBody SetPasswordRequest request) {
+        return ResponseEntity.ok(authenticationService.setPassword(SecurityUtils.requireUserId(), request));
     }
 
     @GetMapping("/me")
